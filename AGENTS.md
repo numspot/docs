@@ -355,6 +355,13 @@ build time by `src/components/sidebar-order.js`, consumed by the
    entry is kept by highlighting `managed-services/concepts`. The suite
    `linter/tests/sidebar-order.test.js` guards all of this.
 
+5. **External links** (e.g. the Console demo) are not categories: they live in
+   `EXTERNAL_SIDEBAR_LINKS` (`src/components/sidebar-order.js`) and are spliced
+   at level 0 right below their `afterKey` anchor, **after** the sort — they
+   take no part in the ordering. `label` and `href` are locale maps with a
+   `default` fallback; external hrefs render as regular new-tab anchors
+   (core `Link` behavior). Decision D-031; same typo guard as highlights.
+
 ## Managed Services — Mandatory Menu Structure
 
 The following sidebar menu structure is **mandatory** for all managed services (Kubernetes, PostgreSQL, Container Registry, Secret Manager, …). The order below must be strictly respected:
