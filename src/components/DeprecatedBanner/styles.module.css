@@ -1,0 +1,35 @@
+/* Design-system "Banner" — error (red) variant: a pale tinted bar with a
+   bold title, inline text and a close button. The bar keeps its pale
+   surface and dark ink in both color modes (as rendered by the design
+   system on dark backgrounds). */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  width: 100%;
+  padding: 10px var(--ns-space-5);
+  background: color-mix(in srgb, var(--ns-error) 12%, #fff);
+  color: var(--ns-obsidienne);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.message {
+  flex: 1;
+  margin: 0;
+}
+
+.title {
+  font-weight: var(--ns-font-weight-bold);
+}
+
+.link {
+  color: inherit;
+  font-weight: var(--ns-font-weight-semibold);
+  text-decoration: underline;
+}
+
+.link:hover {
+  color: inherit;
+}
+

@@ -108,6 +108,18 @@
   "consent.reopen.aria": {
     "message": "Modifier votre choix pour les cookies de mesure d'audience"
   },
+  "deprecated.gpu.inferenceLink": {
+    "message": "VM inférence",
+    "description": "Link text pointing to the inference VM section"
+  },
+  "deprecated.gpu.message": {
+    "message": "Cette page sera bientôt supprimée. Pour vos charges de travail GPU, utilisez les {inferenceLink} : leurs GPU sont intégrés à la VM et ne nécessitent pas d'allocation préalable.",
+    "description": "GPU deprecation banner message, {inferenceLink} links to the inference VM section of the VM types page"
+  },
+  "deprecated.gpu.title": {
+    "message": "L'offre GPU flexible est en cours d'abandon",
+    "description": "Bold title of the GPU deprecation banner"
+  },
   "feedback.modal.back": {
     "message": "Passer",
     "description": "Button to send the no vote without leaving a comment"
