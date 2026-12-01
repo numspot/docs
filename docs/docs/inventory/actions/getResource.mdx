@@ -1,0 +1,75 @@
+---
+title: Retrieve a resource - inventory
+sidebar_label: Retrieve a resource
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-01
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Retrieve a resource
+
+The inventory lets you retrieve the details of a single resource deployed in a Numspot space through the API (Application Programming Interface). The resource is identified by its ID (Universally Unique Identifier), as returned by the [List the resources of a space](/docs/inventory/actions/listBySpace) action.
+
+## Permissions
+
+:::info
+This action requires the following IAM (Identity and Access Management) permissions:
+
+- **inventory.resource.get**
+
+:::
+
+<Tabs>
+<TabItem value="api" label="API">
+
+## API {#tabhead-api}
+
+The `GET /inventory/spaces/{spaceId}/resources/{resourceId}` command retrieves a resource by its ID.
+
+### Path parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `spaceId` | UUID (Universally Unique Identifier) | Identifier of the space |
+| `resourceId` | UUID (Universally Unique Identifier) | Identifier of the resource to retrieve |
+
+### Response
+
+```json
+{
+  "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "name": "myVM-prod-1",
+  "type": "VIRTUAL_MACHINE",
+  "source": "compute",
+  "state": "RUNNING",
+  "details": {},
+  "parent": {
+    "parentId": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+    "parentName": "myVPC",
+    "parentType": "VIRTUAL_PRIVATE_CLOUD"
+  },
+  "provider": {
+    "name": "outscale",
+    "id": "i-0abc1234def567890"
+  },
+  "managedService": false,
+  "createdAt": "2026-11-24T09:30:00Z",
+  "region": "eu-west-2",
+  "availabilityZone": "eu-west-2a",
+  "tags": {
+    "env": "prod",
+    "team": "platform"
+  }
+}
+```
+
+The endpoint returns `404` (Not Found) when no resource with this identifier exists in the space.
+
+[Request example: Retrieve a resource](/openapi/#tag/inventory/GET/inventory/spaces/%7BspaceId%7D/resources/%7BresourceId%7D)
+
+</TabItem>
+</Tabs>

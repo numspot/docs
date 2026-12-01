@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 
 # Lister les ressources d'un espace
 
-L'inventaire permet de visualiser l'ensemble des ressources déployées dans un espace Numspot via l'API (Application Programming Interface). Il offre une vue consolidée de toutes les ressources, quel que soit leur service d'origine (compute, connectivity, kubernetes, postgresql, objectstorage, registry, secrets).
+L'inventaire permet de visualiser l'ensemble des ressources déployées dans un espace Numspot via l'API (Application Programming Interface). Il offre une vue consolidée de toutes les ressources, quel que soit leur service d'origine (compute, connectivity, Kubernetes, openshift, postgresql, objectstorage, registry, secrets, ai, network, observability).
 
 ## Permissions
 
@@ -41,6 +41,9 @@ La commande `GET /inventory/spaces/{spaceId}/resources` liste les ressources d'u
 | --- | --- | --- |
 | `page[size]` | Entier (1-50) | Nombre maximum d'éléments à retourner (défaut : 20) |
 | `page[nextToken]` | Chaîne | Jeton pour la page suivante |
+| `type` | Tableau de chaînes (49 maximum) | Filtre les ressources par un ou plusieurs types, par exemple `?type=VIRTUAL_MACHINE&type=BUCKET`. Pour la liste exhaustive des types, reportez-vous à la documentation du [catalogue](/docs/catalog/concepts/#domaines-et-types-de-produits) |
+| `domain` | Chaîne | Filtre les ressources par domaine (service d'origine) : `compute`, `connectivity`, `kubernetes`, `openshift`, `postgresql`, `objectstorage`, `registry`, `secrets`, `ai`, `network`, `observability` |
+| `profile` | Chaîne (255 caractères maximum) | Filtre les ressources par profil de catalogue (`details.size[].profile`) |
 
 ### Réponse
 
@@ -48,7 +51,7 @@ La commande `GET /inventory/spaces/{spaceId}/resources` liste les ressources d'u
 {
   "items": [
     {
-      "id": "vm-622ef57d",
+      "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
       "reference": "123e4567-e89b-12d3-a456-426614174000",
       "name": "maVM-prod-1",
       "type": "VIRTUAL_MACHINE",
@@ -56,9 +59,16 @@ La commande `GET /inventory/spaces/{spaceId}/resources` liste les ressources d'u
       "state": "RUNNING",
       "details": {},
       "parent": {
-        "parentId": "vpc-12b7fdbc",
+        "parentId": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
         "parentName": "monVPC",
         "parentType": "VIRTUAL_PRIVATE_CLOUD"
+      },
+      "createdAt": "2026-11-24T09:30:00Z",
+      "region": "eu-west-2",
+      "availabilityZone": "eu-west-2a",
+      "tags": {
+        "env": "prod",
+        "team": "platform"
       }
     }
   ],
