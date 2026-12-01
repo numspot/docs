@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "service": "Inventaire",
+      "status": "added",
+      "date": "2026-12-01",
+      "title": "Inventaire : filtrage de la liste de ressources et récupération d'une ressource par son ID",
+      "description": "La page d'action Lister les ressources d'un espace documente les nouvelles capacités de filtrage de GET /inventory/spaces/{spaceId}/resources : filtrage par un ou plusieurs types de ressources (type, jusqu'à 49 valeurs), par service d'origine (domain) et par profil de catalogue (profile). Une nouvelle page d'action documente la récupération publique d'une ressource unique par son identifiant, GET /inventory/spaces/{spaceId}/resources/{resourceId}, avec des exemples de requête et de réponse et la permission requise inventory.resource.get.",
+      "components": [
+        "api",
+        "docs"
+      ]
+    },
+    {
       "service": "IAM",
       "status": "added",
       "date": "2026-11-23",
