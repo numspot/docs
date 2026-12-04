@@ -11,19 +11,19 @@ import ActionsSummary from '@site/src/components/ActionsSummary';
 
 <ActionsSummary />
 
-The inventory is a feature that lets you view all the resources deployed in a Numspot space. It provides a consolidated and unified view of every resource, regardless of its source service (compute, connectivity, Kubernetes, postgresql, objectstorage, registry, secrets).
+The inventory is a feature that lets you view all the resources deployed in a Numspot space. It provides a consolidated and unified view of every resource, regardless of its source service (compute, connectivity, Kubernetes, openshift, postgresql, objectstorage, registry, secrets, ai, network, observability).
 
 The inventory makes resources easier to manage and track by providing a centralized list with essential information: identifier, reference, name, type, source, state and parent relationships.
 
 ## Accessing the inventory
 
-The inventory is accessible through the API with the endpoint `GET /inventory/spaces/{spaceId}/resources`.
+The inventory is accessible through the API with the endpoint `GET /inventory/spaces/{spaceId}/resources`, which lists the resources of a space, and the endpoint `GET /inventory/spaces/{spaceId}/resources/{resourceId}`, which retrieves a specific resource by its identifier. The listing supports filtering by resource type, by domain and by catalog profile.
 
 ## Structure of a resource
 
 Each resource in the inventory includes the following attributes:
 
-- **ID**: unique identifier of the resource (for example `vm-622ef57d`, `vpc-12b7fdbc`);
+- **ID**: unique identifier of the resource, in the form of a UUID (Universally Unique Identifier);
 - **Reference**: NRN (Numspot Resource Name), a unique identifier in the form of a UUID (Universally Unique Identifier);
 - **Name**: name assigned to the resource when it was created;
 - **Type**: resource type, for example [VM (Virtual Machine)](/docs/compute/concept/), [VPC (Virtual Private Cloud)](/docs/network/vpc/concepts/), subnet, [load balancer](/docs/network/load-balancer/concepts/);

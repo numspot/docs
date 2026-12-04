@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "service": "Inventory",
+      "status": "added",
+      "date": "2026-12-01",
+      "title": "Inventory: filter the resource list and retrieve a resource by its ID",
+      "description": "The list-the-resources-of-a-space action page documents the new filtering capabilities of GET /inventory/spaces/{spaceId}/resources: filter by one or more resource types (type, up to 49 values), by cloud service source (domain) and by catalog profile (profile). A new action page documents the public retrieval of a single resource by its identifier, GET /inventory/spaces/{spaceId}/resources/{resourceId}, with request and response examples and the required inventory.resource.get permission.",
+      "components": [
+        "api",
+        "docs"
+      ]
+    },
+    {
       "service": "IAM",
       "status": "added",
       "date": "2026-11-23",
