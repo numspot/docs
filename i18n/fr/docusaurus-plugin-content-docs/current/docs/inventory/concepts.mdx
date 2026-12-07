@@ -11,19 +11,19 @@ import ActionsSummary from '@site/src/components/ActionsSummary';
 
 <ActionsSummary />
 
-L'inventaire est une fonctionnalité qui permet de visualiser l'ensemble des ressources déployées dans un espace Numspot. Il offre une vue consolidée et unifiée de toutes les ressources, quel que soit leur service d'origine (compute, connectivity, Kubernetes, postgresql, objectstorage, registry, secrets).
+L'inventaire est une fonctionnalité qui permet de visualiser l'ensemble des ressources déployées dans un espace Numspot. Il offre une vue consolidée et unifiée de toutes les ressources, quel que soit leur service d'origine (compute, connectivity, Kubernetes, openshift, postgresql, objectstorage, registry, secrets, ai, network, observability).
 
 L'inventaire facilite la gestion et le suivi des ressources en fournissant une liste centralisée avec des informations essentielles : identifiant, référence, nom, type, source, état et relations de parenté.
 
 ## Accès à l'inventaire
 
-L'inventaire est accessible via l'API avec l'endpoint (point d'accès) `GET /inventory/spaces/{spaceId}/resources`.
+L'inventaire est accessible via l'API avec l'endpoint (point d'accès) `GET /inventory/spaces/{spaceId}/resources`, qui liste les ressources d'un espace, et l'endpoint `GET /inventory/spaces/{spaceId}/resources/{resourceId}`, qui récupère une ressource précise par son identifiant. Le listing supporte le filtrage par type de ressource, par domaine et par profil de catalogue.
 
 ## Structure d'une ressource
 
 Chaque ressource dans l'inventaire comprend les attributs suivants :
 
-- **ID** : Identifiant unique de la ressource (par exemple `vm-622ef57d`, `vpc-12b7fdbc`) ;
+- **ID** : Identifiant unique de la ressource, sous forme d'un UUID (Universally Unique Identifier) ;
 - **Référence** : NRN (Numspot Resource Name), identifiant unique sous forme d'un UUID (Universally Unique Identifier) ;
 - **Nom** : Nom attribué à la ressource lors de sa création ;
 - **Type** : Type de ressource, par exemple [VM (Virtual Machine)](/docs/compute/concept/), [VPC (Virtual Private Cloud)](/docs/network/vpc/concepts/), subnet (sous-réseau), [load balancer (équilibreur de charge)](/docs/network/load-balancer/concepts/) ;

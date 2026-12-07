@@ -1,0 +1,74 @@
+---
+title: Récupérer une ressource - Inventaire
+sidebar_label: Récupérer une ressource
+sidebar_position: 3
+draft: false
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Récupérer une ressource
+
+L'inventaire permet de récupérer le détail d'une ressource unique déployée dans un espace Numspot via l'API (Application Programming Interface). La ressource est identifiée par son ID (Universally Unique Identifier), tel que renvoyé par l'action [Lister les ressources d'un espace](/docs/inventory/actions/listBySpace).
+
+## Permissions
+
+:::info
+Cette action nécessite les permissions **IAM** (Identity and Access Management) suivantes :
+
+- **inventory.resource.get**
+
+:::
+
+<Tabs>
+<TabItem value="api" label="API">
+
+## API {#tabhead-api}
+
+
+La commande `GET /inventory/spaces/{spaceId}/resources/{resourceId}` récupère une ressource par son ID.
+
+### Paramètres de chemin
+
+| Champ | Type | Description |
+| --- | --- | --- |
+| `spaceId` | UUID (Universally Unique Identifier) | Identifiant de l'espace |
+| `resourceId` | UUID (Universally Unique Identifier) | Identifiant de la ressource à récupérer |
+
+### Réponse
+
+```json
+{
+  "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "name": "maVM-prod-1",
+  "type": "VIRTUAL_MACHINE",
+  "source": "compute",
+  "state": "RUNNING",
+  "details": {},
+  "parent": {
+    "parentId": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+    "parentName": "monVPC",
+    "parentType": "VIRTUAL_PRIVATE_CLOUD"
+  },
+  "provider": {
+    "name": "outscale",
+    "id": "i-0abc1234def567890"
+  },
+  "managedService": false,
+  "createdAt": "2026-11-24T09:30:00Z",
+  "region": "eu-west-2",
+  "availabilityZone": "eu-west-2a",
+  "tags": {
+    "env": "prod",
+    "team": "platform"
+  }
+}
+```
+
+L'endpoint renvoie `404` (Not Found) lorsqu'aucune ressource avec cet identifiant n'existe dans l'espace.
+
+[Exemple de requête : Récupérer une ressource](/openapi/#tag/inventory/GET/inventory/spaces/%7BspaceId%7D/resources/%7BresourceId%7D)
+
+</TabItem>
+</Tabs>
