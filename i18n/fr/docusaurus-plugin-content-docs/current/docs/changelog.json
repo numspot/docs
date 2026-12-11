@@ -2,6 +2,16 @@
   "entries": [
     {
       "service": "Kubernetes",
+      "status": "added",
+      "date": "2026-12-15",
+      "title": "Guide : réserver des node pools GPU avec des taints",
+      "description": "Nouveau guide couvrant les taints sur les node pools dans Kubernetes managé : les taints sont définis à la création du node pool via l'API Numspot, la Console ou le provider Terraform, les pools avec taint n'acceptent que les pods portant la toleration correspondante et les taints invalides sont rejetés. Les nœuds créés ultérieurement (passage à l'échelle, remplacement) héritent des taints de leur pool. Le guide inclut un exemple de bout en bout réservant des node pools GPU pour des charges de travail IA avec le taint nvidia.com/gpu:NoSchedule.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
+      "service": "Kubernetes",
       "status": "fixed",
       "date": "2026-12-14",
       "title": "Exemples de versions Kubernetes mis à jour après la fin de vie de la 1.34",

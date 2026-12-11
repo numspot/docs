@@ -1,0 +1,104 @@
+---
+title: Réserver des node pools GPU pour les charges de travail IA avec des taints - Kubernetes managé
+sidebar_label: Réserver des node pools GPU avec des taints
+sidebar_position: 11
+draft: false
+description: Réservez des node pools GPU pour vos charges de travail IA à l'aide de taints sur les node pools et de tolerations sur les pods dans Kubernetes managé.
+last_update:
+  date: 2026-12-10
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Réserver des node pools GPU pour les charges de travail IA avec des taints
+
+## Introduction
+
+Un [cluster Kubernetes](/docs/managed-services/kubernetes/concepts/) peut inclure des node pools composés de nœuds [GPU (Graphics Processing Unit)](/docs/compute/gpu/concept/). Par défaut, Kubernetes planifie n'importe quel pod sur n'importe quel nœud disposant de suffisamment de ressources libres : un pod non IA peut consommer la capacité GPU qu'il n'utilise pas.
+
+Un taint (teinte) repousse les pods : un node pool portant un taint n'accepte que les pods qui le tolèrent. Les taints et les tolerations fonctionnent ensemble pour éloigner les pods des nœuds inappropriés. Ce guide présente les règles applicables aux taints et la manière de réserver un node pool GPU pour vos charges de travail IA.
+
+## Ce qu'il faut savoir
+
+### Les taints sont définis à la création du node pool
+
+Vous définissez les taints à la création du node pool, via l'API Numspot, la Console ou le provider Terraform. Chaque nœud du pool hérite des taints du pool. Cela vaut aussi pour les nœuds créés ultérieurement, que ce soit par un passage à l'échelle ou par le remplacement d'un nœud défaillant.
+
+Si un taint est supprimé directement d'un nœud, la plateforme réapplique les taints du node pool.
+
+### Les pools avec taint n'acceptent que les pods tolérants
+
+Un node pool portant le taint `nvidia.com/gpu:NoSchedule` rejette tout pod qui ne le tolère pas : un pod tolère le taint lorsqu'il porte une toleration avec la clé `nvidia.com/gpu` et l'effet `NoSchedule`. Ces pods restent à l'état `Pending`.
+
+:::warning
+Un pod en état `Pending` en raison d'une toleration manquante n'est jamais planifié, même si le cluster dispose de nœuds GPU libres. Vérifiez les tolerations du pod avant d'ajouter des nœuds.
+
+Les nœuds réservés sont facturés prix plein même lorsqu'aucune charge de travail ne les utilise. Un node pool avec taint maintient de la capacité GPU disponible, il ne réduit pas le coût.
+:::
+
+### Règles d'application des taints
+
+- **Au maximum 4 taints** par node pool ;
+- **Effet** : doit être `NoSchedule` ou `PreferNoSchedule` ;
+- **Clé** : un préfixe DNS optionnel (253 caractères au maximum) suivi d'un nom (63 caractères au maximum). Les préfixes `kubernetes.io` et `k8s.io` sont réservés ;
+- **Valeur** : 63 caractères au maximum ;
+- **Unicité** : la paire clé et effet doit être unique au sein d'un node pool.
+
+Un taint rejeté bloque la création du node pool.
+
+## Réserver un node pool GPU : exemple de bout en bout
+
+### Étape 1 : créer un node pool GPU avec taint
+
+<Tabs>
+<TabItem value="console" label="Console" default>
+
+Dans la Console, créez un node pool avec un profil de nœud GPU (voir [Ajouter un node pool à un cluster Kubernetes](/docs/managed-services/kubernetes/actions/nodepools-add/)). Dès que vous sélectionnez un profil GPU, la Console active **Configurer les taints** et pré-remplit le taint `nvidia.com/gpu:NoSchedule`. Rien à saisir : le taint figure déjà dans la liste, et vous pouvez en ajouter d'autres à côté si besoin.
+
+</TabItem>
+<TabItem value="api" label="API">
+
+Via l'API Numspot, transmettez le taint dans le tableau `taints` de la requête de création du node pool :
+
+```json
+"taints": [{ "key": "nvidia.com/gpu", "value": "", "effect": "NoSchedule" }]
+```
+
+</TabItem>
+</Tabs>
+
+L'effet `NoSchedule` interdit à tout pod dépourvu de la toleration correspondante d'être planifié sur le pool.
+
+### Étape 2 : déployer une charge de travail GPU avec la toleration correspondante
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-training
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-training
+  template:
+    metadata:
+      labels:
+        app: ai-training
+    spec:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: training
+          image: my-registry/ai-training:latest
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+```
+
+Le pod porte la toleration et demande `nvidia.com/gpu: 1` : il est planifié sur le node pool GPU avec taint et voit le GPU.
+
+Tout autre pod sans la toleration reste à l'état `Pending` et ne peut pas consommer la capacité GPU de ce pool.

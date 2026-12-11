@@ -4,7 +4,7 @@ sidebar_label: List the node pools of a Kubernetes cluster
 sidebar_position: 5
 draft: false
 last_update:
-  date: 2026-10-15
+  date: 2026-12-10
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -73,6 +73,13 @@ The status of a node pool can take the following values:
             "iops": 3000,
             "type": "enterprise"
           },
+          "taints": [
+            {
+              "key": "nvidia.com/gpu",
+              "value": "",
+              "effect": "NoSchedule"
+            }
+          ],
           "status": {
             "state": "RUNNING",
             "message": "NodePool is healthy"

@@ -2,6 +2,16 @@
   "entries": [
     {
       "service": "Kubernetes",
+      "status": "added",
+      "date": "2026-12-15",
+      "title": "Guide: reserve GPU node pools with taints",
+      "description": "New guide covering node pool taints on managed Kubernetes: taints are set at node pool creation via the Numspot API, the Console or the Terraform provider, tainted pools accept only pods carrying the matching toleration, and invalid taints are rejected. Nodes created later (scale-up, replacement) inherit the taints of their pool. The guide includes an end-to-end example reserving GPU node pools for AI workloads with the nvidia.com/gpu:NoSchedule taint.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
+      "service": "Kubernetes",
       "status": "fixed",
       "date": "2026-12-14",
       "title": "Kubernetes version examples updated after 1.34 end of life",

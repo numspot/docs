@@ -4,7 +4,7 @@ sidebar_label: Add a node pool to a Kubernetes cluster
 sidebar_position: 6
 draft: false
 last_update:
-  date: 2026-10-15
+  date: 2026-12-10
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -109,6 +109,13 @@ This action requires the following IAM (Identity and Access Management) permissi
         "min": 2,
         "max": 10
       },
+      "taints": [
+        {
+          "key": "nvidia.com/gpu",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
       "rootDisk": {
         "size": 100,
         "iops": 5000,
@@ -131,6 +138,13 @@ This action requires the following IAM (Identity and Access Management) permissi
         "iops": 5000,
         "type": "enterprise"
       },
+      "taints": [
+        {
+          "key": "nvidia.com/gpu",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
       "status": {
         "state": "CREATING",
         "message": "NodePool is being provisioned"
