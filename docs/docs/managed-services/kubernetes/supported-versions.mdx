@@ -2,28 +2,32 @@
 title: Versions and lifecycle - Managed Kubernetes
 sidebar_label: Versions and lifecycle
 sidebar_position: 5
+last_update:
+  date: 2026-12-11
 draft: false
 ---
 
 # Versions and lifecycle
 
-Numspot operates its [clusters Kubernetes](/docs/managed-services/kubernetes/concepts/) with stable versions that benefit from active monitoring of security fixes, in compliance with the security requirements applied to the service.
+Numspot operates its [Kubernetes clusters](/docs/managed-services/kubernetes/concepts/) with stable versions that benefit from active monitoring of security fixes, in compliance with the security requirements applied to the service.
 
 ## Supported versions
 
-The following minor version is supported:
+The following minor versions are supported:
 
+- **Kubernetes 1.36**
+- **Kubernetes 1.35**
 - **Kubernetes 1.34**
 
 This scope covers the stable versions actively maintained by the Kubernetes community, with continuous monitoring of security bulletins.
 
 :::note
-When you create a cluster, the most recent version is selected by default. For more information, see [Create a cluster Kubernetes](/docs/managed-services/kubernetes/actions/create/).
+When you create a cluster, the most recent version is selected by default. For more information, see [Create a Kubernetes cluster](/docs/managed-services/kubernetes/actions/create/).
 :::
 
 ## Security patch monitoring
 
-The images used for the clusters Kubernetes include:
+The images used for the Kubernetes clusters include:
 
 - patch updates applied regularly to fix bugs and security flaws;
 - active monitoring of critical and high vulnerabilities;
@@ -41,6 +45,8 @@ To obtain information about the applied versions or recent fixes, contact Numspo
 
 | Version | Support status | Community end-of-support date | Estimated Numspot end of support |
 |---------|----------------|-------------------------------|----------------------------------|
+| **1.36** | Active | June 2027 | June 2027 |
+| **1.35** | Active | February 2027 | February 2027 |
 | **1.34** | Active | February 2027 | February 2027 |
 
 The support status is aligned with the dates announced by the Kubernetes project. Numspot follows the Kubernetes policy regarding the support of minor versions.

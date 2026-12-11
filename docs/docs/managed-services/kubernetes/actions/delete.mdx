@@ -1,6 +1,6 @@
 ---
-title: Delete a cluster Kubernetes - Managed Kubernetes
-sidebar_label: Delete a cluster Kubernetes
+title: Delete a Kubernetes cluster - Managed Kubernetes
+sidebar_label: Delete a Kubernetes cluster
 sidebar_position: 9
 draft: false
 last_update:
@@ -9,9 +9,9 @@ last_update:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Delete a cluster Kubernetes
+# Delete a Kubernetes cluster
 
-Delete a [cluster Kubernetes](/docs/managed-services/kubernetes/concepts/) within your space, regardless of its status.
+Delete a [Kubernetes cluster](/docs/managed-services/kubernetes/concepts/) within your space, regardless of its status.
 
 :::info
 **Prerequisites:** Make sure that the cluster is not in use before deleting it.
@@ -35,7 +35,7 @@ This action requires the following IAM (Identity and Access Management) permissi
 
 ## Console {#tabhead-console}
 
-1. From the left-hand side menu, click **Managed Services** → **Kubernetes** to access the list of clusters Kubernetes.
+1. From the left-hand side menu, click **Managed Services** → **Kubernetes** to access the list of Kubernetes clusters.
 
    ![Managed Services menu](/img/console/managed-services/en-menu-managed-services.png)
 
@@ -55,7 +55,7 @@ The cluster moves to the "Deletion in progress" status in the list.
 
 ## API {#tabhead-api}
 
-The `DELETE /kubernetes/spaces/{spaceId}/clusters/{clusterId}` request lets you delete a cluster Kubernetes.
+The `DELETE /kubernetes/spaces/{spaceId}/clusters/{clusterId}` request lets you delete a Kubernetes cluster.
 The cluster moves to the "deleting" status during the deletion.
 
 **Example response**
