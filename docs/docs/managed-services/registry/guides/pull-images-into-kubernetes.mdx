@@ -1,0 +1,191 @@
+---
+title: Pull images into a Kubernetes cluster - Container Registry
+description: "Step-by-step guide to pulling container images from the Numspot Container Registry into a Kubernetes cluster: robot account with pull permissions, image pull secret with kubectl create secret docker-registry, imagePullSecrets in deployments, declarative manifest for GitOps, service account attachment, pushes from in-cluster build jobs and troubleshooting for ErrImagePull and ImagePullBackOff."
+sidebar_label: Pull images into Kubernetes
+sidebar_position: 9.6
+draft: false
+last_update:
+  date: 2026-12-11
+---
+
+# Pull images into a Kubernetes cluster
+
+This guide walks you through pulling container images from the Container Registry into a [Kubernetes cluster](/docs/managed-services/kubernetes/concepts/): create a robot account dedicated to image pulls, store its credentials in an image pull secret, reference that secret in your deployments, and push from build jobs running inside the cluster.
+
+## Before you start
+
+- A Container Registry instance in `running` state in your space, with at least one image pushed to it (see [Container Registry concepts](/docs/managed-services/registry/concepts/) and [Push images to your registry](/docs/managed-services/registry/guides/push-images/)).
+- The registry endpoint URL — its format is `reg-<registry ID prefix>.space-<space ID prefix>.hcp.<zone>.numspot.com` (see the [endpoint format](/docs/managed-services/registry/guides/push-images/#registry-endpoint-url)).
+- A project-level robot account with **Pull** and **Read** permissions on the project (see the [Kubernetes deployment template](/docs/managed-services/registry/guides/robot-accounts/#robot-for-a-kubernetes-deployment)).
+- `kubectl` access to your cluster (see [Retrieve the kubeconfig](/docs/managed-services/kubernetes/actions/kubeconfig/)).
+- A cluster whose nodes can reach the registry endpoint on port 443: the cluster pulls directly over the public endpoint — the VPN and IP restriction guidance in [Secure Harbor authentication](/docs/managed-services/registry/guides/security-authentication/) applies to human access, not to cluster pulls.
+
+## How it works
+
+The kubelet authenticates to the registry with an image pull secret: a Kubernetes secret of type `kubernetes.io/dockerconfigjson` that stores the robot account username and secret. A pod can pull private images as soon as its namespace contains the secret and its spec references it — directly through `imagePullSecrets`, or indirectly through its service account.
+
+## Step 1: create the robot account
+
+Create a project-level robot account with the **Pull** and **Read** permissions. The [Kubernetes deployment template](/docs/managed-services/registry/guides/robot-accounts/#robot-for-a-kubernetes-deployment) in the robot accounts guide creates exactly this account through the API.
+
+| Field | Value |
+| --- | --- |
+| **Name** | `k8s-deploy` |
+| **Permissions** | Pull + Read |
+| **Scope** | The Harbor project that holds the images |
+
+The resulting username has the format `robot$<project_name>+k8s-deploy`. Save the secret value immediately: it is displayed only once and cannot be retrieved later.
+
+## Step 2: create the image pull secret
+
+Create a `docker-registry` secret with the robot account credentials:
+
+```bash
+export REGISTRY_HOST="reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com"
+
+read -rs REGISTRY_PASSWORD # paste the robot secret, then press Enter
+
+kubectl create secret docker-registry harbor-robot-secret \
+  --docker-server="$REGISTRY_HOST" \
+  --docker-username='robot$myproject+k8s-deploy' \
+  --docker-password="$REGISTRY_PASSWORD" \
+  --namespace=default
+```
+
+Wrap the username in single quotes: the robot account name contains a `$` (`robot$<project_name>+<name>`), and double quotes would make your shell expand it and silently corrupt the username. Read the secret into a variable instead of passing it inline: a secret typed on the command line is recorded in your shell history and visible in the process list.
+
+Verify that the secret embeds the right host and username:
+
+```bash
+kubectl get secret harbor-robot-secret \
+  --output="jsonpath={.data.\.dockerconfigjson}" | base64 --decode
+```
+
+The output must list your registry host under `auths`. The decoded output contains the robot secret in plain text — to check the host without printing it, pipe the decoded output through `jq '.auths | keys'`.
+
+:::warning
+An image pull secret is namespace-scoped: only pods running in the same namespace can use it, and attaching the secret to a service account does not lift that limit — a service account is namespace-scoped too. Create the secret in every namespace that needs to pull from the registry, or attach it to a service account in each of those namespaces (see below).
+:::
+
+## Step 3: reference the secret in the workload
+
+Add an `imagePullSecrets` entry to the pod spec of your deployment:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      imagePullSecrets:
+        - name: harbor-robot-secret
+      containers:
+        - name: myapp
+          image: reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com/myproject/myimage:1.0.0
+```
+
+The image path follows the same `<registry-host>/<project>/<image>:<tag>` format as a `docker pull` (see [Tag and push an image](/docs/managed-services/registry/guides/push-images/#tag-and-push-an-image)). Connections are always encrypted with TLS (see [Secure Harbor authentication](/docs/managed-services/registry/guides/security-authentication/)).
+
+## Alternative: generate the secret as a declarative manifest
+
+For GitOps workflows, generate the secret manifest without applying it:
+
+```bash
+kubectl create secret docker-registry harbor-robot-secret \
+  --docker-server="$REGISTRY_HOST" \
+  --docker-username='robot$myproject+k8s-deploy' \
+  --docker-password="$REGISTRY_PASSWORD" \
+  --dry-run=client -o yaml > harbor-robot-secret.yaml
+```
+
+Apply the manifest directly, or hand it over to your GitOps pipeline. The generated file stores the robot secret in base64 — encoded, not encrypted — so never commit it to a repository. Store it in a secret management solution such as [Secret Manager](/docs/managed-services/secret-manager/concepts/) and inject it at deployment time.
+
+## Optional: attach the secret to a service account
+
+Instead of adding `imagePullSecrets` to every workload, attach the secret to a service account. All pods running with that service account can then pull from the registry:
+
+```bash
+kubectl patch serviceaccount default \
+  --namespace=default \
+  --type merge \
+  --patch '{"imagePullSecrets": [{"name": "harbor-robot-secret"}]}'
+```
+
+:::warning
+Patching the `default` service account makes the secret available to every pod that runs with that service account, including pods that do not need it. A JSON merge patch replaces the whole `imagePullSecrets` list — any entry already attached to the account is dropped. Prefer an explicit `imagePullSecrets` entry per workload, or a dedicated service account per application.
+:::
+
+## Verify the pull
+
+Run a test deployment with the registry image. The pod created below carries no `imagePullSecrets` — it resolves the secret through the `default` service account, so complete the previous step first, or add an explicit `imagePullSecrets` entry to the deployment:
+
+```bash
+kubectl create deployment test-pull \
+  --image="reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com/myproject/myimage:1.0.0" \
+  --namespace=default
+
+kubectl rollout status deployment/test-pull --namespace=default
+```
+
+A `successfully rolled out` message confirms that the image was pulled successfully — the pod events show the authentication details. Delete the test deployment afterward:
+
+```bash
+kubectl delete deployment test-pull --namespace=default
+```
+
+## Push images from inside the cluster
+
+Jobs that build images in the cluster (Kaniko, BuildKit, Buildah in a CI pod) push with a robot account that holds the **Push** permission — not with the pull-only account from step 1. They read the credentials from a mounted docker config file, not from `imagePullSecrets`, which only serves the kubelet for pulls.
+
+Create a dedicated robot account with the **Push** permission (plus **Create** for a first push to a new repository — see the [CI/CD pipeline template](/docs/managed-services/registry/guides/robot-accounts/#robot-for-a-cicd-pipeline)), create a `docker-registry` secret for it as in [step 2](#step-2-create-the-image-pull-secret) — name it `harbor-push-secret` to keep the pull and push credentials apart — and mount it into the build pod:
+
+```yaml
+spec:
+  containers:
+    - name: build
+      image: gcr.io/kaniko-project/executor:v1.24.0
+      volumeMounts:
+        - name: docker-config
+          mountPath: /kaniko/.docker
+          readOnly: true
+  volumes:
+    - name: docker-config
+      secret:
+        secretName: harbor-push-secret
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+```
+
+The mount path above is where Kaniko expects the config. Kaniko is no longer maintained — v1.24.0 is its final release — so evaluate maintained builders such as BuildKit first; BuildKit reads the same docker config format from the directory set in `DOCKER_CONFIG` (the variable points to the directory, not to the file), and Buildah, Podman and skopeo accept the file through `--authfile`. Then tag and push exactly as in [Tag and push an image](/docs/managed-services/registry/guides/push-images/#tag-and-push-an-image).
+
+:::warning
+Anything executing inside the build container can read the mounted docker config: a `RUN` step, a package install script or a compromised base image can exfiltrate the robot credential, which grants push access until manual rotation. Use a short-expiration robot dedicated to builds, with only the **Push** permission, and build only trusted inputs.
+:::
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `ErrImagePull` / `ImagePullBackOff` with `401 unauthorized` | The robot secret is wrong, expired, or was refreshed after the pull secret was created | Re-create the pull secret with the current robot secret, then restart the workloads that reference it — running pods keep the previously pulled image until they are rescheduled. Check the robot account expiration (see [robot accounts troubleshooting](/docs/managed-services/registry/guides/robot-accounts/#troubleshooting)) |
+| `ErrImagePull` with `403 forbidden` | The robot account lacks the **Pull** permission, or is scoped to another project | Check the [permission combinations](/docs/managed-services/registry/guides/robot-accounts/#common-permission-combinations) and the project name in the image path |
+| `FailedToRetrieveImagePullSecret` event (`Unable to retrieve some image pull secrets …`) in pod events | The secret lives in a different namespace than the pod | Re-create the secret in the pod namespace, or [attach it to a service account](#optional-attach-the-secret-to-a-service-account) |
+| DNS or connection timeout in pod events | The endpoint URL does not match a live registry: wrong format, or the instance is only a few minutes old | Check the [endpoint format](/docs/managed-services/registry/guides/push-images/#registry-endpoint-url) and retry — DNS record and TLS certificate provisioning take several minutes |
+| `manifest unknown` on pull | The image path does not match an existing repository: wrong project, image name or tag | Push the image first (see [Push images](/docs/managed-services/registry/guides/push-images/)) and check the full image path |
+| Pull works with `docker pull` but not from the cluster, with `401 unauthorized` | The workload does not reference the secret — the kubelet falls back to an anonymous pull | Add the `imagePullSecrets` entry or attach the secret to a service account, then check the pod events |
+
+To diagnose a failing pod, inspect its events — they contain the exact error returned by the registry:
+
+```bash
+kubectl describe pod <pod-name> --namespace=default
+```
