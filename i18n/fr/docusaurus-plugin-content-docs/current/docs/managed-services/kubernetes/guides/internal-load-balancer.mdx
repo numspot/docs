@@ -4,6 +4,8 @@ sidebar_label: Exposer une application en interne via un load balancer privé
 description: Créer un Service Kubernetes de type LoadBalancer interne, filtrer les sources autorisées et joindre l'application depuis un VPC distant avec des règles firewall stables
 sidebar_position: 3
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Exposer une application en interne via un load balancer privé
@@ -24,7 +26,7 @@ Ce guide décrit la création d'un Service de type `LoadBalancer` interne : la p
 
 ## Load balancer public et load balancer interne
 
-Par défaut, un Service de type `LoadBalancer` provisionne un load balancer public : la plateforme lui attribue des adresses IP publiques et l'expose vers Internet.
+Par défaut, un Service de type `LoadBalancer` provisionne un load balancer public : la plateforme lui attribue des adresses IP publiques et l'expose vers Internet. La création d'un tel Service public est décrite dans [Exposer une application sur Internet via un load balancer public](/docs/managed-services/kubernetes/guides/public-load-balancer/).
 
 L'annotation `service.beta.kubernetes.io/osc-load-balancer-internal: "true"` crée un load balancer interne : il reçoit des adresses IP privées dans le subnet (sous-réseau) indiqué et n'est joignable que depuis le réseau du cluster et les réseaux appairés. La plateforme s'appuie sur ce même mécanisme pour ses propres composants internes.
 
@@ -130,7 +132,7 @@ spec:
 
 ### Variante : IP pré-allouée statique {#variante-ip-pre-allouee-statique}
 
-Cette variante répond au besoin d'une adresse IP fixe pour les règles firewall : l'adresse IP pré-allouée du compte est conservée même si le load balancer est recréé. L'exposition reste toutefois publique : appliquez un filtrage strict par `load-balancer-source-ranges` et par security group.
+Cette variante répond au besoin d'une adresse IP fixe pour les règles firewall : l'adresse IP pré-allouée du compte est conservée même si le load balancer est recréé. La variante conserve l'annotation interne `osc-load-balancer-internal` : l'exposition reste interne. Appliquez un filtrage strict par `load-balancer-source-ranges` et par security group.
 
 ```yaml
 apiVersion: v1
@@ -141,6 +143,7 @@ metadata:
   annotations:
     # Nom fixe et adresse IP pré-allouée : la valeur survit à la recréation du load balancer
     service.beta.kubernetes.io/osc-load-balancer-name: "lb-demo-statique"
+    service.beta.kubernetes.io/osc-load-balancer-internal: "true"
     service.beta.kubernetes.io/osc-load-balancer-ip-id: "ffffffff-8888-9999-aaaa-bbbbbbbbbbbb"
 spec:
   type: LoadBalancer

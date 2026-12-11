@@ -3,6 +3,8 @@ title: Expose an application internally through a private load balancer
 description: Create an internal Kubernetes LoadBalancer Service, filter the allowed sources and reach the application from a remote VPC with stable firewall rules
 sidebar_position: 3
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Expose an application internally through a private load balancer
@@ -23,7 +25,7 @@ This guide describes the creation of a `LoadBalancer` type Service: the platform
 
 ## Public and internal load balancer
 
-By default, a `LoadBalancer` type Service provisions a public load balancer: the platform allocates public IP addresses to it and exposes it to the Internet.
+By default, a `LoadBalancer` type Service provisions a public load balancer: the platform allocates public IP addresses to it and exposes it to the Internet. The creation of such a public Service is described in [Expose an application on the Internet through a public load balancer](/docs/managed-services/kubernetes/guides/public-load-balancer/).
 
 The `service.beta.kubernetes.io/osc-load-balancer-internal: "true"` annotation creates an internal load balancer: it receives private IP addresses in the specified subnet and is only reachable from the cluster network and the peered networks. The platform itself relies on this same mechanism for its own internal components.
 
@@ -129,7 +131,7 @@ spec:
 
 ### Variant: pre-allocated static IP
 
-This variant answers the need for a fixed IP address for firewall rules: the pre-allocated IP address of the account is kept even if the load balancer is recreated. The exposure remains public however: apply a strict filtering with `load-balancer-source-ranges` and with security groups.
+This variant answers the need for a fixed IP address for firewall rules: the pre-allocated IP address of the account is kept even if the load balancer is recreated. The variant keeps the internal annotation `osc-load-balancer-internal`: the exposure remains internal. Apply a strict filtering with `load-balancer-source-ranges` and with security groups.
 
 ```yaml
 apiVersion: v1
@@ -140,6 +142,7 @@ metadata:
   annotations:
     # Fixed name and pre-allocated IP: the value survives the recreation of the load balancer
     service.beta.kubernetes.io/osc-load-balancer-name: "lb-demo-static"
+    service.beta.kubernetes.io/osc-load-balancer-internal: "true"
     service.beta.kubernetes.io/osc-load-balancer-ip-id: "ffffffff-8888-9999-aaaa-bbbbbbbbbbbb"
 spec:
   type: LoadBalancer

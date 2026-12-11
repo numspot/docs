@@ -1,0 +1,297 @@
+---
+title: Expose an application on the Internet through a public load balancer
+description: Create a public Kubernetes LoadBalancer Service, restrict the Internet exposure with security groups and source ranges and publish a stable public address with a static IP or a DNS name
+sidebar_position: 3.1
+draft: false
+last_update:
+  date: 2026-12-11
+---
+
+# Expose an application on the Internet through a public load balancer
+
+When an application must be reachable from the Internet through its own dedicated endpoint — a public website, an API consumed by external clients, a webhook receiver — create a dedicated `LoadBalancer` type Service: the platform provisions a public [load balancer](/docs/network/load-balancer/concepts/) that allocates public IP (Internet Protocol) addresses to the application.
+
+A public load balancer is reachable by anyone on the Internet: the filtering of the incoming traffic is the central concern of this guide. To expose an application only to the private networks instead, see [Expose an application internally through a private load balancer](/docs/managed-services/kubernetes/guides/internal-load-balancer/).
+
+Two approaches coexist to publish applications on the Internet through a load balancer:
+
+| Approach                                            | Use when                                                                     | Public entry point                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
+| Dedicated `LoadBalancer` type Service (this guide)  | One application that requires its own public address, or non-HTTP protocols  | One load balancer and one public IP address per Service |
+| Self-deployed ingress controller                    | Several HTTP or HTTPS applications behind a single public entry point        | One load balancer shared by all the applications    |
+
+## Prerequisites
+
+:::info
+- [Have an operational Numspot Kubernetes cluster ↗](/docs/managed-services/kubernetes/concepts/)
+- [Download the kubeconfig file ↗](/docs/managed-services/kubernetes/actions/kubeconfig/)
+- `kubectl` installed and configured
+- An application deployed in the cluster, labeled `app: demo` and listening on port `8080` — adapt the selector and the target port of the examples to your application
+- [A dedicated security group for the load balancer ↗](/docs/compute/security-groups/actions/create/)
+- Optional, for a fixed public address: [a pre-allocated public IP of the account ↗](/docs/network/public-ip/actions/allocate/)
+:::
+
+## Public and internal load balancer
+
+A `LoadBalancer` type Service without specific annotation provisions a public load balancer: it receives public IP addresses and is reachable from the Internet, subject to the filtering of its [security group](/docs/compute/security-groups/concepts/concept-sg) and of its source ranges.
+
+The `service.beta.kubernetes.io/osc-load-balancer-internal: "true"` annotation creates an internal load balancer instead: it receives private IP addresses in the specified subnet and is only reachable from the cluster network and the peered networks. See [Expose an application internally through a private load balancer](/docs/managed-services/kubernetes/guides/internal-load-balancer/).
+
+### IP address lifecycle
+
+| IP address type         | Allocation                                                       | Stability                                                                                          |
+| ----------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Platform-allocated public IP | Allocated by the platform at creation time                  | Stable for the whole life of the load balancer, not pinnable, changed if the Service is recreated   |
+| Pre-allocated static IP | Public IP of the account referenced by annotation before creation | Keeps the same IP address even if the load balancer is recreated                                   |
+
+For a stable public reference on the client side, use a DNS (Domain Name System) name: an A record or a CNAME record isolates the IP address value, and a pre-allocated static IP address keeps the record valid even if the load balancer is recreated.
+
+## Procedure
+
+:::note
+The annotation keys used in this guide are defined by the cloud controller manager of the platform: use them as they are, respecting the case. Only use the keys documented on this page.
+:::
+
+### Step 1: Plan the filtering
+
+A public load balancer receives public IP addresses and is reachable from the whole Internet. Before declaring the Service, decide which sources must reach the application:
+
+- an application intended for the open Internet keeps a filtering limited to the listening ports of the application;
+- an application intended for known clients — offices, partners, SaaS (Software as a Service) platforms — restricts the access to their CIDR (Classless Inter-Domain Routing) ranges with the `load-balancer-source-ranges` annotation and with the security group.
+
+### Step 2: Prepare the security group
+
+1. Create a security group dedicated to the load balancer and add an inbound rule allowing the source CIDR ranges towards the listening port of the Service. See [Create a security group ↗](/docs/compute/security-groups/actions/create/) and [Add a rule to a security group ↗](/docs/compute/security-groups/actions/add-rule/).
+2. If traffic is filtered between the load balancer and the nodes of the cluster, add a rule allowing the load balancer security group to reach the target port of the application.
+
+### Step 3: Pre-allocate a static public IP (optional)
+
+Skip this step if a platform-allocated public IP address is sufficient. Otherwise, allocate a public IP of the account before the creation of the Service: see [Allocate a public IP ↗](/docs/network/public-ip/actions/allocate/) and the [pre-allocated static IP](#variant-pre-allocated-static-ip) variant. The `osc-load-balancer-ip-pool` annotation can also select an IP address of the account automatically: see the [Main annotations](#main-annotations) table.
+
+### Step 4: Declare the Service
+
+Create the namespace if needed, apply the manifest described in the [Example manifests](#example-manifests) section then check the result. The `selector` must match the labels of the pods of the application, and `targetPort` must be the port on which the application listens: the examples assume the demonstration values of this page, adapt them to your application. Deploying the application itself is out of the scope of this guide: this page publishes an existing application.
+
+```bash
+kubectl create namespace demo
+kubectl apply -f public-service.yaml
+```
+
+### Main annotations
+
+| Annotation                                                              | Example value                        | Description                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------- |
+| `service.beta.kubernetes.io/osc-load-balancer-name`                     | `"lb-demo-public"`                   | Fixed name of the load balancer — longer values are truncated to 32 characters   |
+| `service.beta.kubernetes.io/osc-load-balancer-security-group`           | `"aaaaaaaa-bbbb-cccc-dddd-…"`        | Main security group of the load balancer                                         |
+| `service.beta.kubernetes.io/osc-load-balancer-extra-security-groups`    | `"11111111-…, 22222222-…"`           | Additional security groups, separated by commas                                  |
+| `service.beta.kubernetes.io/load-balancer-source-ranges`                | `"198.51.100.0/24, 203.0.113.0/24"`  | Comma-separated CIDR sources allowed to reach the load balancer; if unset, all sources are allowed |
+| `service.beta.kubernetes.io/osc-load-balancer-ip-id`                    | `"ffffffff-…"`                       | Pre-allocated public IP address of the account, attached to the load balancer   |
+| `service.beta.kubernetes.io/osc-load-balancer-ip-pool`                  | `"my-pool-prod"`                     | Selects an IP address of the account carrying the `OscK8sIPPool:<pool-name>` tag |
+
+### Additional annotations
+
+| Annotation                                                                          | Example value | Description                                                       |
+| ----------------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------- |
+| `service.beta.kubernetes.io/osc-load-balancer-subnet-id`                            | `"11111111-2222-3333-4444-…"` | UUID (Universally Unique Identifier) of the subnet in which the load balancer is created |
+| `service.beta.kubernetes.io/osc-load-balancer-healthcheck-protocol`                 | `"HTTP"`      | Health check protocol: HTTP, HTTPS, TCP or SSL                    |
+| `service.beta.kubernetes.io/osc-load-balancer-healthcheck-port`                     | `"8080"`      | Port queried by the health check                                  |
+| `service.beta.kubernetes.io/osc-load-balancer-healthcheck-path`                     | `"/healthz"`  | Path queried, for an HTTP health check                            |
+| `service.beta.kubernetes.io/osc-load-balancer-healthcheck-interval`                 | `"30"`        | Interval between two health checks, in seconds                    |
+| `service.beta.kubernetes.io/osc-load-balancer-healthcheck-timeout`                  | `"5"`         | Timeout of each health check, in seconds                          |
+| `service.beta.kubernetes.io/osc-load-balancer-healthcheck-healthy-threshold`        | `"2"`         | Number of consecutive successes before declaring the target healthy |
+| `service.beta.kubernetes.io/osc-load-balancer-healthcheck-unhealthy-threshold`      | `"3"`         | Number of consecutive failures before removing the target         |
+| `service.beta.kubernetes.io/osc-load-balancer-ingress-address`                      | `"ip"`        | Address exposed by the Service: `ip`, `hostname` (default) or `both` |
+| `service.beta.kubernetes.io/osc-load-balancer-ingress-ipmode`                       | `"Proxy"`     | Addressing mode reported to the clients, effective when the published address is an IP — see the `ingress-address` annotation |
+
+When no health check annotation is declared, the platform probes the node port of the first declared port with TCP: 2 consecutive successes mark a target healthy, 3 consecutive failures remove it, with a 5 second timeout every 10 seconds.
+
+## Example manifests
+
+### Complete public load balancer
+
+```yaml
+# public-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-public
+  namespace: demo
+  annotations:
+    # Fixed name and dedicated security group
+    service.beta.kubernetes.io/osc-load-balancer-name: "lb-demo-public"
+    service.beta.kubernetes.io/osc-load-balancer-security-group: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    # Publish the load balancer IP address as the Service address
+    # (the default publishes its DNS name)
+    service.beta.kubernetes.io/osc-load-balancer-ingress-address: "ip"
+    # CIDR sources allowed to reach the load balancer — replace with the CIDR ranges of your clients
+    service.beta.kubernetes.io/load-balancer-source-ranges: "198.51.100.0/24, 203.0.113.0/24"
+    # Health check adjusted for the application
+    service.beta.kubernetes.io/osc-load-balancer-healthcheck-protocol: "HTTP"
+    service.beta.kubernetes.io/osc-load-balancer-healthcheck-port: "8080"
+    service.beta.kubernetes.io/osc-load-balancer-healthcheck-path: "/healthz"
+    service.beta.kubernetes.io/osc-load-balancer-healthcheck-interval: "30"
+    service.beta.kubernetes.io/osc-load-balancer-healthcheck-timeout: "5"
+    service.beta.kubernetes.io/osc-load-balancer-healthcheck-healthy-threshold: "2"
+    service.beta.kubernetes.io/osc-load-balancer-healthcheck-unhealthy-threshold: "3"
+spec:
+  type: LoadBalancer
+  selector:
+    app: demo
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+```
+
+### Variant: pre-allocated static IP
+
+This variant answers the need for a fixed public IP address: the pre-allocated IP address of the account is kept even if the load balancer is recreated, which spares the firewall rules of the clients and the DNS records. The exposure remains public: apply a strict filtering with `load-balancer-source-ranges` and with security groups.
+
+```yaml
+# public-service-static-ip.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-static
+  namespace: demo
+  annotations:
+    # Fixed name and pre-allocated public IP: the value survives the recreation of the load balancer
+    service.beta.kubernetes.io/osc-load-balancer-name: "lb-demo-static"
+    service.beta.kubernetes.io/osc-load-balancer-ip-id: "ffffffff-8888-9999-aaaa-bbbbbbbbbbbb"
+    # As written, the load balancer is open to the whole Internet:
+    # restrict it with a dedicated security group and with load-balancer-source-ranges
+spec:
+  type: LoadBalancer
+  selector:
+    app: demo
+  ports:
+    - name: https
+      port: 443
+      targetPort: 8443
+      protocol: TCP
+```
+
+The IP address must be pre-allocated before the creation of the Service: see [Allocate a public IP ↗](/docs/network/public-ip/actions/allocate/). Instead of a single address, the `osc-load-balancer-ip-pool` annotation automatically selects an IP address of the account carrying the `OscK8sIPPool:<pool-name>` tag.
+
+The load balancer forwards TCP traffic as is: it does not terminate TLS, and TLS listener annotations are not available on the platform — clients cannot reference a certificate on the load balancer. In this variant, the application must serve HTTPS itself on the target port `8443`, with a certificate valid for the published name.
+
+## Expose through an ingress controller
+
+For several HTTP or HTTPS applications behind a single public entry point, deploy an ingress controller — for example ingress-nginx — instead of one load balancer per application: the ingress controller then routes the traffic to the applications according to the host names and the paths of the [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/) resources.
+
+1. Deploy the ingress controller following its official documentation. Its published Service is of type `LoadBalancer`: apply to it the fixed name, dedicated security group and source ranges annotations of this page, so that the single public entry point follows the same filtering rules.
+2. Obtain a TLS certificate for the published host name and store it in a secret of type `kubernetes.io/tls`, then reference it in the Ingress resources.
+3. The Ingress routes the traffic to a Service inside the cluster, not directly to the pods: each application published through the ingress controller is backed by a `ClusterIP` type Service.
+4. Create a DNS record pointing to the public address of the load balancer, then declare the Ingress resources routing the host names and the paths towards the applications:
+
+```yaml
+# ingress-demo.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo
+  namespace: demo
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - app.example.com
+      secretName: demo-tls
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: demo
+                port:
+                  number: 8080
+```
+
+## Verification
+
+### Retrieve the load balancer address
+
+```bash
+kubectl get service demo-public -n demo
+```
+
+During the creation of the load balancer, the `EXTERNAL-IP` column displays `<pending>` then the allocated public IP address:
+
+```text
+NAME           TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
+demo-public    LoadBalancer   10.100.0.42    192.0.2.10    8080:30691/TCP   2m
+```
+
+The example manifest sets `osc-load-balancer-ingress-address: "ip"` to publish the IP address. Without it, the platform publishes the DNS name of the load balancer in the `EXTERNAL-IP` column.
+
+To check the applied annotations and the creation events:
+
+```bash
+kubectl describe service demo-public -n demo
+```
+
+### Check the load balancer targets
+
+The endpoints of the Service must reference the IP addresses of the application pods:
+
+```bash
+kubectl get endpointslices -l kubernetes.io/service-name=demo-public -n demo
+```
+
+### Test the access from the Internet
+
+If you declared `load-balancer-source-ranges`, test from a machine located in one of the allowed source ranges:
+
+```bash
+curl http://192.0.2.10:8080/healthz
+```
+
+An HTTP 200 response confirms that the application is reachable through the load balancer. From a machine outside the allowed source ranges, the connection must fail (timeout or refusal), which confirms the effectiveness of the source filtering. If the application is exposed through a DNS name, test the public resolution of the record and the access through the name.
+
+## Limitations and best practices
+
+- Create a dedicated `LoadBalancer` type Service for each public exposure, and do not modify or delete a `LoadBalancer` type Service that you did not create yourself.
+- A public load balancer is reachable from the whole Internet: open only the listening ports required by the application and declare `load-balancer-source-ranges` as soon as the clients are known networks.
+- Terminate TLS as early as possible — at the ingress controller or at the application: the load balancer forwards TCP traffic only (UDP is not supported) and does not terminate TLS, since TLS listener annotations are not available on the platform. Never expose sensitive ports without filtering.
+- Set the load balancer name with the `osc-load-balancer-name` annotation to guarantee reproducibility with your automation tools.
+- Reference the public IP address through a DNS record rather than communicating it to the client configurations, and use the pre-allocated static IP variant when the clients filter by address.
+
+:::warning
+A public load balancer without `load-balancer-source-ranges` and without a restrictive security group is reachable by anyone on the Internet. Verify the inbound rules of the security group and the source ranges before publishing the address.
+:::
+
+## Clean up
+
+Deleting the Service deletes the load balancer, then the security group that the platform created for it in the following minutes — a security group attached through the `osc-load-balancer-security-group` annotation is kept. A pre-allocated IP address referenced by the `osc-load-balancer-ip-id` annotation remains allocated to the account: reuse it in a new Service by referencing its identifier again, or release it — see [Release a public IP from your account ↗](/docs/network/public-ip/actions/deallocate/).
+
+## Troubleshooting
+
+### The Service stays pending
+
+**Cause**: an annotation is invalid — invalid load balancer name (only letters, numbers and hyphens are allowed; longer values are truncated to 32 characters, and two Services cannot resolve to the same name), IP address not pre-allocated or already attached to another resource, `osc-load-balancer-ip-pool` value matching no IP address of the account, or account quota reached for public IPs, load balancers or security groups.
+
+**Solution**: check the events with `kubectl describe service demo-public -n demo`, fix the relevant annotation then recreate the Service. The creation takes a few minutes: if `EXTERNAL-IP` remains `<pending>`, collect the events and contact the support.
+
+### Application unreachable from the Internet
+
+**Cause**: the filtering or the health check blocks the traffic between the Internet and the application.
+
+**Solution**: check in order:
+
+1. the labels of the application pods, which must match the `selector` of the Service: empty endpoints indicate that no pod matches;
+2. the inbound rule of the load balancer security group (listening port and source CIDR);
+3. the inbound rule of the security group of the nodes, allowing the load balancer to reach the node port — second value of the `PORT(S)` column of `kubectl get service demo-public -n demo`;
+4. the value of `load-balancer-source-ranges`, which must include the CIDR of the clients;
+5. the `osc-load-balancer-healthcheck-*` annotations, which must match the application — protocol, port and path.
+
+After a fix, check that the endpoints fill in again with the IP addresses of the application pods.
+
+### The IP address has changed
+
+**Cause**: the Service has been deleted then recreated — expected behaviour for a platform-allocated public IP address, which is not pinnable.
+
+**Solution**: use the [pre-allocated static IP](#variant-pre-allocated-static-ip) variant and reference the address through a DNS record. Update the A record with the new address; with the pre-allocated static IP variant, the record stays valid without change.
