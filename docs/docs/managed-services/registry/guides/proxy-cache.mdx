@@ -2,6 +2,8 @@
 title: Configure the proxy cache
 sidebar_position: 3
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Configure the proxy cache
@@ -144,8 +146,10 @@ Before creating a proxy cache project, configure an endpoint for the upstream re
 
 ### Through the API
 
+In the examples below, replace `<registry-host>` with your registry endpoint — its exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/registries" \
+curl -X POST "https://<registry-host>/api/v2.0/registries" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -182,7 +186,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 ### Through the API
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects" \
+curl -X POST "https://<registry-host>/api/v2.0/projects" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -205,13 +209,13 @@ Pull images through the proxy cache project:
 
 ```bash
 # Pull an official Docker Hub image through the cache
-docker pull registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/library/nginx:latest
+docker pull <registry-host>/docker-hub-cache/library/nginx:latest
 
 # Pull an image from a user repository through the cache
-docker pull registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/myuser/myimage:v1.0
+docker pull <registry-host>/docker-hub-cache/myuser/myimage:v1.0
 
 # Pull an AWS ECR image through the cache
-docker pull registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/aws-ecr-cache/my-app:latest
+docker pull <registry-host>/aws-ecr-cache/my-app:latest
 ```
 
 ### In Kubernetes
@@ -226,7 +230,7 @@ metadata:
 spec:
   containers:
   - name: nginx
-    image: registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/library/nginx:latest
+    image: <registry-host>/docker-hub-cache/library/nginx:latest
 ```
 
 ### In Docker Compose
@@ -235,7 +239,7 @@ spec:
 version: '3'
 services:
   nginx:
-    image: registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/library/nginx:latest
+    image: <registry-host>/docker-hub-cache/library/nginx:latest
 ```
 
 ---
@@ -289,13 +293,13 @@ External Registry → Harbor Instance A (Prod) → Harbor Instance B (DR)
 Create endpoints pointing to other Numspot registries:
 
 ```bash
-curl -X POST "https://registry-{dest-id}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/registries" \
+curl -X POST "https://<dest-registry-host>/api/v2.0/registries" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "harbor-prod",
     "type": "harbor",
-    "url": "https://registry-{source-id}.hcp.cloudgouv-eu-west-1.numspot.com",
+    "url": "https://<source-registry-host>",
     "credential": {
       "access_key": "admin",
       "access_secret": "source-registry-password"
@@ -317,11 +321,11 @@ curl -X POST "https://registry-{dest-id}.hcp.cloudgouv-eu-west-1.numspot.com/api
 
 ```bash
 # List the repositories in the proxy cache project
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/docker-hub-cache/repositories" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/docker-hub-cache/repositories" \
   -u "admin:{password}"
 
 # Get the details of a repository
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
   -u "admin:{password}"
 ```
 
@@ -351,7 +355,7 @@ Force a refresh of the cached images:
 
 ```bash
 # Delete a cached repository
-curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
+curl -X DELETE "https://<registry-host>/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
   -u "admin:{password}"
 ```
 

@@ -3,6 +3,8 @@ title: Configure single sign-on (SSO) for Harbor
 description: Configure OIDC or enterprise SSO single sign-on for Harbor
 sidebar_position: 6
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Configure single sign-on (SSO) for Harbor
@@ -44,7 +46,7 @@ When in doubt, favor **OIDC**. It offers better compatibility with Harbor and na
 2. Create a new application (or client) named `Harbor Registry`;
 3. Set the client type to **Web application** or **Confidential**;
 4. Configure the Redirect URI:
-   `https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/c/oidc/callback`;
+   `https://<registry-host>/c/oidc/callback` — where `<registry-host>` is your registry endpoint, whose exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/);
 5. Enable the following authorization flows:
    - **Authorization Code** (mandatory)
    - **Refresh Token** (recommended for proactive sign-out)
@@ -104,9 +106,9 @@ The following describes how a user sign-in proceeds once OIDC SSO is enabled:
 
 1. Create a SAML application in your IdP;
 2. Set the **Assertion Consumer Service (ACS) URL**:
-   `https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/c/saml/acs`;
+   `https://<registry-host>/c/saml/acs`;
 3. Set the **Entity ID**:
-   `https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com`;
+   `https://<registry-host>`;
 4. Export the **X.509 certificate** and the **SAML metadata** from your IdP.
 
 ### Configure Harbor for SAML
@@ -183,8 +185,10 @@ Users signing in through SSO are not automatically members of the projects. You 
 
 ### Through the API
 
+In the examples below, replace `<registry-host>` with your registry endpoint — its exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/members" \
+curl -X POST "https://<registry-host>/api/v2.0/projects/{project_id}/members" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -223,7 +227,7 @@ Separate the Harbor system administration groups from the development groups. Ma
 Keep at least one local administrator account active. If the Identity Provider fails, this account allows you to restore access to Harbor without external intervention.
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users" \
+curl -X GET "https://<registry-host>/api/v2.0/users" \
   -u "admin:{password}" | jq '.[] | select(.username == "admin")'
 ```
 
@@ -236,7 +240,7 @@ Renew the IdP credentials (client secret, SAML certificates) regularly to limit 
 Harbor logs authentication events. Monitor sign-ins and failures:
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/logs?operation=login" \
+curl -X GET "https://<registry-host>/api/v2.0/logs?operation=login" \
   -u "admin:{password}"
 ```
 

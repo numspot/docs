@@ -1,0 +1,129 @@
+---
+title: Pousser des images vers votre registre - Container Registry
+description: "Guide pas à pas pour s'authentifier et pousser des images de conteneurs vers le Container Registry Numspot : format de l'URL du registre, récupération du mot de passe administrateur, docker login, format du tag d'image, vérification du push et du pull et dépannage."
+sidebar_label: Pousser des images
+sidebar_position: 9.5
+draft: false
+last_update:
+  date: 2026-12-11
+---
+
+# Pousser des images vers votre registre
+
+Ce guide vous accompagne pour votre premier push d'image vers le Container Registry : où trouver l'URL du registre, comment vous authentifier, comment taguer vos images, et comment les pousser puis les récupérer.
+
+## Avant de commencer
+
+- Une instance de Container Registry à l'état `running` dans votre espace (voir [Concepts du Container Registry](/docs/managed-services/registry/concepts/)).
+- La permission IAM registry.instance.get pour récupérer l'endpoint du registre et le mot de passe administrateur.
+- Docker installé localement (Podman, Buildah, skopeo et BuildKit fonctionnent de la même manière — voir les [bonnes pratiques de push](/docs/managed-services/registry/guides/pushing-large-images/)).
+
+## URL du point d'accès au registre
+
+Chaque instance de registre est joignable sur un endpoint HTTPS unique construit à partir de deux identifiants :
+
+```text
+reg-<préfixe de l'ID du registre>.space-<préfixe de l'ID de l'espace>.hcp.<zone>.numspot.com
+```
+
+- `reg-<préfixe de l'ID du registre>` : les 8 premiers caractères de l'identifiant du registre.
+- `space-<préfixe de l'ID de l'espace>` : les 8 premiers caractères de l'identifiant de l'espace auquel appartient le registre.
+- `<zone>` : `eu-west-2` (zones standards) ou `cloudgouv-eu-west-1` (zone SecNumCloud).
+
+Par exemple, un registre `123e4567-abcd-…` créé dans l'espace `89abcd01-…` de la zone standard répond à :
+
+```text
+reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com
+```
+
+En zone SecNumCloud, le même registre est servi sur :
+
+```text
+reg-123e4567.space-89abcd01.hcp.cloudgouv-eu-west-1.numspot.com
+```
+
+:::warning
+L'hôte du registre ne commence jamais par `registry-` et ne contient jamais l'UUID complet de l'instance. Une URL construite avec ce format ne se résout pas : la connexion échoue avec une erreur DNS ou de connexion, avant toute vérification d'identifiants. Copiez la valeur `host` depuis la console ou la réponse de l'API au lieu de construire l'URL à la main (voir ci-dessous).
+:::
+
+L'hôte faisant foi est renvoyé par l'API : le champ `host` d'une ressource registre (GET sur le registre ou l'endpoint de liste) contient l'endpoint complet de votre instance. Il est également affiché dans la console, sur la page de détail du registre. Dans les exemples multi-registres (réplication, proxy cache), `<source-registry-host>` et `<dest-registry-host>` suivent la même règle : ce sont les endpoints des registres source et destination.
+
+## Récupérer le mot de passe administrateur
+
+Le nom d'utilisateur administrateur du registre est `admin`. Son mot de passe est disponible :
+
+- dans la réponse de l'API à la création du registre ;
+- à tout moment via l'action mot de passe administrateur (voir [Mot de passe administrateur du Container Registry](/docs/managed-services/registry/actions/password/)) ;
+- ou en le réinitialisant (voir [Réinitialiser le mot de passe administrateur](/docs/managed-services/registry/actions/password-reset/)).
+
+Pour les pipelines CI/CD et l'automatisation, créez plutôt un [compte robot](/docs/managed-services/registry/guides/robot-accounts/) que d'utiliser les identifiants administrateur.
+
+## Se connecter
+
+Stockez le mot de passe dans une variable d'environnement et connectez-vous avec le client Docker standard. Le mot de passe est passé par l'entrée standard : il n'apparaît ni dans votre historique de shell ni dans la liste des processus :
+
+```bash
+export REGISTRY_HOST="reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com"
+export REGISTRY_PASSWORD="********"
+
+echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u admin --password-stdin
+```
+
+Une connexion réussie affiche `Login Succeeded`. Les connexions sont toujours chiffrées avec TLS (voir [Sécuriser l'authentification Harbor](/docs/managed-services/registry/guides/security-authentication/)).
+
+## Taguer et pousser une image
+
+Les images doivent être taguées avec le chemin complet du registre, projet Harbor inclus. Le format du tag est :
+
+```text
+<registry-host>/<project>/<image>:<tag>
+```
+
+- `<registry-host>` : l'endpoint de votre registre (ci-dessus).
+- `<project>` : le projet Harbor qui contient l'image. Le projet `library` par défaut est disponible sur chaque registre ; les comptes robots de projet sont limités à un seul projet.
+- `<image>:<tag>` : le nom de votre image et son tag.
+
+Taguez une image locale et poussez-la :
+
+```bash
+docker pull busybox:latest
+docker tag busybox "$REGISTRY_HOST/library/hello:1.0.0"
+docker push "$REGISTRY_HOST/library/hello:1.0.0"
+```
+
+Le premier push vers un projet crée automatiquement le dépôt : aucune configuration manuelle du dépôt n'est nécessaire. Avec un compte robot, assurez-vous qu'il dispose du droit de création de dépôt pour un premier push vers un nouveau dépôt.
+
+## Récupérer et vérifier
+
+Récupérez l'image depuis le registre et comparez le digest à celui accepté par le push :
+
+```bash
+docker pull "$REGISTRY_HOST/library/hello:1.0.0"
+docker image inspect "$REGISTRY_HOST/library/hello:1.0.0" --format '{{index .RepoDigests 0}}'
+```
+
+Le digest doit correspondre au digest renvoyé par le push (`sha256:…`). Les images récupérées depuis votre registre peuvent s'exécuter partout où des clients compatibles Docker existent.
+
+## Fonctionnement de l'envoi d'une image
+
+Le Container Registry implémente le protocole de distribution OCI et accepte les deux modes d'envoi de blobs standard :
+
+- **Envoi par morceaux (chunked)** — le client envoie le blob en une série de requêtes `PATCH` (en-tête `Content-Range`), puis finalise avec un `PUT` portant le digest. Chaque morceau est acquitté indépendamment : le blob voyage en plusieurs requêtes courtes plutôt qu'en une seule requête longue.
+- **Envoi monolithique** — le client envoie le blob entier en une seule requête `PUT` avec le digest. Simple, mais un gros blob forme une unique requête longue qui doit survivre à tout le transfert.
+
+Docker, Podman, BuildKit, Buildah et skopeo peuvent envoyer les blobs en flux continu ou par morceaux — aucune configuration particulière n'est nécessaire. Gardez des couches petites pour des pushs plus rapides et plus résilients (voir [Pousser des images volumineuses](/docs/managed-services/registry/guides/pushing-large-images/) et [Limites du Container Registry](/docs/managed-services/registry/guides/limits/)).
+
+## Dépannage
+
+| Symptôme | Cause probable | Solution |
+| --- | --- | --- |
+| `unauthorized` sur `docker login` | Le mot de passe est incorrect, ou les identifiants sont ceux d'un compte robot sans accès au projet | Récupérez à nouveau le mot de passe (voir l'[action mot de passe](/docs/managed-services/registry/actions/password/)), ou vérifiez les permissions du [compte robot](/docs/managed-services/registry/guides/robot-accounts/) |
+| Erreur DNS ou dépassement de délai sur `docker login` | L'URL ne correspond pas à un endpoint actif : format incorrect (un préfixe `registry-` ou un UUID complet au lieu de `reg-<préfixe>.space-<préfixe>`), ou endpoint encore en cours de mise en place juste après la création (l'enregistrement DNS et le provisionnement du certificat TLS prennent plusieurs minutes) | Vérifiez l'URL [format de l'endpoint](#url-du-point-daccès-au-registre) et réessayez après quelques minutes |
+| `unexpected EOF` pendant un push volumineux | Un blob unique a dépassé le timeout du proxy ingress (problème historique) | Voir la section des [problèmes connus](/docs/managed-services/registry/guides/limits/#problèmes-connus) ; utilisez des clients qui envoient en flux continu ou par morceaux |
+| `denied` ou `unauthorized` sur `docker push` | Le projet cible n'accepte pas vos identifiants (projet inexistant pour un compte robot, ou compte robot sans droit de push) | Vérifiez le nom du projet dans le tag et les permissions du compte robot (voir [comptes robots](/docs/managed-services/registry/guides/robot-accounts/)) |
+
+Pour vérifier que l'endpoint du registre répond avant de pousser, interrogez l'endpoint de santé OCI — un HTTP `200` ou `401` signifie que l'endpoint est en service (le 401 est la réponse attendue sans authentification) :
+
+```bash
+curl -sS -o /dev/null -w "%{http_code}\n" "https://$REGISTRY_HOST/v2/"
+```

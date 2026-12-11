@@ -2,6 +2,8 @@
 title: Manage garbage collection
 sidebar_position: 6
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Manage garbage collection
@@ -87,8 +89,10 @@ Harbor supports two garbage collection modes:
 
 ### Through the API
 
+In the examples below, replace `<registry-host>` with your registry endpoint — its exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/systeminfo" \
+curl -X GET "https://<registry-host>/api/v2.0/systeminfo" \
   -u "admin:{password}" | jq '.storage'
 ```
 
@@ -132,7 +136,7 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 ### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/schedule" \
+curl -X PUT "https://<registry-host>/api/v2.0/system/gc/schedule" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -165,7 +169,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Through the API
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/schedule" \
+curl -X POST "https://<registry-host>/api/v2.0/system/gc/schedule" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -196,15 +200,15 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 
 ```bash
 # List GC runs
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc" \
   -u "admin:{password}"
 
 # Get a specific GC run
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/{gc_id}" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc/{gc_id}" \
   -u "admin:{password}"
 
 # Get the GC log
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/{gc_id}/log" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc/{gc_id}/log" \
   -u "admin:{password}"
 ```
 
@@ -270,7 +274,7 @@ Implement a complete cleanup strategy:
 ### Through the API
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/retentions" \
+curl -X POST "https://<registry-host>/api/v2.0/retentions" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -318,7 +322,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 
 1. **Delete unused repositories**:
 ```bash
-curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project}/repositories/{repo}" \
+curl -X DELETE "https://<registry-host>/api/v2.0/projects/{project}/repositories/{repo}" \
   -u "admin:{password}"
    ```
 
@@ -333,7 +337,7 @@ curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.co
 
 ```bash
 # Get storage usage over time
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/statistics" \
+curl -X GET "https://<registry-host>/api/v2.0/statistics" \
   -u "admin:{password}" | jq '.total_storage_consumption'
 ```
 
@@ -346,7 +350,7 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 ### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/projects/{project_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -369,7 +373,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 2. Check that `delete_untagged` is enabled
 3. Check for incomplete uploads:
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/systeminfo" \
+curl -X GET "https://<registry-host>/api/v2.0/systeminfo" \
   -u "admin:{password}" | jq '.incomplete_upload_count'
    ```
 4. Run an offline GC for a more aggressive cleanup
@@ -401,7 +405,7 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 **Solutions**:
 1. Check the GC logs for the error details:
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/{gc_id}/log" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc/{gc_id}/log" \
   -u "admin:{password}"
    ```
 2. Check connectivity to object storage
