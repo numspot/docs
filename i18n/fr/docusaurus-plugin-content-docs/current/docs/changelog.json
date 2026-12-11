@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "service": "Kubernetes",
+      "status": "added",
+      "date": "2026-12-11",
+      "title": "Guide : exposer une application publiquement sur Internet",
+      "description": "Un nouveau guide explique comment exposer publiquement sur Internet une application Kubernetes via un Service dédié de type LoadBalancer : le comportement public par défaut du cloud controller manager, le cycle de vie des adresses IP publiques (attribuées par la plateforme ou pré-allouées statiques), le filtrage du trafic entrant par security group et plages sources, des manifestes de Service complets, l'exposition de plusieurs applications via un ingress controller, les étapes de vérification et le dépannage. Le guide du load balancer privé renvoie désormais vers cette page.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "Container Registry",
       "status": "added",
       "date": "2026-12-11",
