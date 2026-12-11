@@ -3,6 +3,8 @@ title: Secure Harbor authentication
 description: Secure Harbor authentication for SecNumCloud compliance
 sidebar_position: 8
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Secure Harbor authentication
@@ -15,9 +17,11 @@ All communications with Harbor are encrypted with TLS (Transport Layer Security)
 
 ### Check TLS encryption
 
+Here, `<registry-host>` is your registry endpoint — its exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
 ## Check that the registry uses HTTPS
-curl -v https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/v2/
+curl -v https://<registry-host>/v2/
 ```
 
 ### Docker with TLS
@@ -25,7 +29,7 @@ curl -v https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/v2/
 Docker automatically uses TLS for HTTPS connections:
 
 ```bash
-docker login registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com
+docker login <registry-host>
 ```
 
 ## Strong authentication and SecNumCloud compliance
@@ -92,7 +96,7 @@ export HTTP_PROXY=http://bastion:3128
 export HTTPS_PROXY=http://bastion:3128
 
 ## Connect to the registry
-docker login registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com
+docker login <registry-host>
 ```
 
 :::note
@@ -188,7 +192,7 @@ Harbor logs authentication events and operations on images.
 ### Via API
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/logs" \
+curl -X GET "https://<registry-host>/api/v2.0/logs" \
   -u "admin:{password}"
 ```
 
@@ -228,7 +232,7 @@ If you detect suspicious activity or a compromised account, you can immediately 
 #### Via API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/users/{user_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -247,7 +251,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Via API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots/{robot_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/projects/{project_id}/robots/{robot_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -264,7 +268,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 ### Check a user's status
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}" \
+curl -X GET "https://<registry-host>/api/v2.0/users/{user_id}" \
   -u "admin:{password}"
 ```
 
@@ -283,7 +287,7 @@ If the account is no longer needed or if the compromise is confirmed.
 #### Via API
 
 ```bash
-curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}" \
+curl -X DELETE "https://<registry-host>/api/v2.0/users/{user_id}" \
   -u "admin:{password}"
 ```
 
@@ -298,7 +302,7 @@ curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.co
 #### Via API
 
 ```bash
-curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots/{robot_id}" \
+curl -X DELETE "https://<registry-host>/api/v2.0/projects/{project_id}/robots/{robot_id}" \
   -u "admin:{password}"
 ```
 
@@ -336,11 +340,11 @@ See [Retrieve the password](/docs/managed-services/registry/actions/password/) f
 
 ```bash
 ## List all users
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users" \
+curl -X GET "https://<registry-host>/api/v2.0/users" \
   -u "admin:{password}"
 
 ## List the members of a project
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/members" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/{project_id}/members" \
   -u "admin:{password}"
 ```
 
@@ -348,11 +352,11 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 
 ```bash
 ## Project-level robots
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/{project_id}/robots" \
   -u "admin:{password}"
 
 ## System-level robots
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/robots" \
+curl -X GET "https://<registry-host>/api/v2.0/robots" \
   -u "admin:{password}"
 ```
 
@@ -360,10 +364,10 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 
 ```bash
 ## Export the members of all projects
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects" \
+curl -X GET "https://<registry-host>/api/v2.0/projects" \
   -u "admin:{password}" | jq '.[] | {project_id: .project_id, name: .name}' | while read project; do
     project_id=$(echo $project | jq -r '.project_id')
-    curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/$project_id/members" \
+    curl -X GET "https://<registry-host>/api/v2.0/projects/$project_id/members" \
       -u "admin:{password}"
 done
 ```
@@ -383,7 +387,7 @@ Check that the applied permissions match the security policies.
 
 ```bash
 #!/bin/bash
-REGISTRY="registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com"
+REGISTRY="<registry-host>"
 AUTH="admin:password"
 
 echo "=== Harbor audit ==="

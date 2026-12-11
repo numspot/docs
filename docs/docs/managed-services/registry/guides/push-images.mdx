@@ -1,0 +1,129 @@
+---
+title: Push images to your registry - Container Registry
+description: "Step-by-step guide to authenticate and push container images to the Numspot Container Registry: registry URL format, administrator password retrieval, docker login, image tag format, push and pull verification, and troubleshooting."
+sidebar_label: Push images
+sidebar_position: 9.5
+draft: false
+last_update:
+  date: 2026-12-11
+---
+
+# Push images to your registry
+
+This guide walks you through your first image push to the Container Registry: where to find the registry URL, how to authenticate, how to tag your images, and how to push and pull them.
+
+## Before you start
+
+- A Container Registry instance in `running` state in your space (see [Container Registry concepts](/docs/managed-services/registry/concepts/)).
+- The registry.instance.get IAM permission to retrieve the registry endpoint and administrator password.
+- Docker installed locally (Podman, Buildah, skopeo and BuildKit work the same way — see the [push best practices](/docs/managed-services/registry/guides/pushing-large-images/)).
+
+## Registry endpoint URL
+
+Every registry instance is reachable at a unique HTTPS endpoint built from two identifiers:
+
+```text
+reg-<registry ID prefix>.space-<space ID prefix>.hcp.<zone>.numspot.com
+```
+
+- `reg-<registry ID prefix>`: the first 8 characters of the registry ID.
+- `space-<space ID prefix>`: the first 8 characters of the space ID the registry belongs to.
+- `<zone>`: `eu-west-2` (standard zones) or `cloudgouv-eu-west-1` (SecNumCloud zone).
+
+For example, a registry `123e4567-abcd-…` created in space `89abcd01-…` of the standard zone resolves to:
+
+```text
+reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com
+```
+
+In the SecNumCloud zone, the same registry is served at:
+
+```text
+reg-123e4567.space-89abcd01.hcp.cloudgouv-eu-west-1.numspot.com
+```
+
+:::warning
+The registry host never starts with `registry-` and never contains the full UUID of the instance. A URL built with the wrong pattern does not resolve: the login fails with a DNS or connection error, before any credential check. Copy the `host` value from the console or from the API response instead of building the URL by hand (see below).
+:::
+
+The authoritative host is returned by the API: the `host` field of a registry resource (`GET` on the registry, or the list endpoint) contains the full endpoint of your instance. It is also displayed in the console, on the registry details page. In cross-registry examples (replication, proxy cache), `<source-registry-host>` and `<dest-registry-host>` follow the same rule: they are the endpoints of the source and destination registries.
+
+## Get the administrator password
+
+The registry administrator username is `admin`. Its password is available:
+
+- in the API response when the registry is created;
+- at any time through the administrator password action (see [Container Registry administrator password](/docs/managed-services/registry/actions/password/));
+- or by resetting it (see [Reset the administrator password](/docs/managed-services/registry/actions/password-reset/)).
+
+For CI/CD pipelines and automation, create a [robot account](/docs/managed-services/registry/guides/robot-accounts/) instead of using the administrator credentials.
+
+## Log in
+
+Store the password in an environment variable and log in with the standard Docker client. The password is passed through standard input, so it does not leak into your shell history or process list:
+
+```bash
+export REGISTRY_HOST="reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com"
+export REGISTRY_PASSWORD="********"
+
+echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u admin --password-stdin
+```
+
+A successful login prints `Login Succeeded`. Connections are always encrypted with TLS (see [Secure Harbor authentication](/docs/managed-services/registry/guides/security-authentication/)).
+
+## Tag and push an image
+
+Images must be tagged with the full registry path, including the Harbor project. The tag format is:
+
+```text
+<registry-host>/<project>/<image>:<tag>
+```
+
+- `<registry-host>`: your registry endpoint (above).
+- `<project>`: the Harbor project that holds the image. The default `library` project is available on every registry; project-level robot accounts are scoped to a single project.
+- `<image>:<tag>`: your image name and tag.
+
+Tag a local image and push it:
+
+```bash
+docker pull busybox:latest
+docker tag busybox "$REGISTRY_HOST/library/hello:1.0.0"
+docker push "$REGISTRY_HOST/library/hello:1.0.0"
+```
+
+The first push to a project creates the repository automatically; no manual repository setup is needed. With a robot account, make sure it has the repository-create permission for a first push to a new repository.
+
+## Pull and verify
+
+Pull the image back from the registry and compare the digest to the one reported by the push:
+
+```bash
+docker pull "$REGISTRY_HOST/library/hello:1.0.0"
+docker image inspect "$REGISTRY_HOST/library/hello:1.0.0" --format '{{index .RepoDigests 0}}'
+```
+
+The digest must match the digest reported by the push (`sha256:…`). Images pulled from your registry can run anywhere Docker-compatible clients run.
+
+## How image upload works
+
+The Container Registry speaks the OCI distribution protocol and accepts both standard blob upload modes:
+
+- **Chunked upload** — the client sends the blob as a series of `PATCH` requests (`Content-Range` header), then finalizes with a `PUT` carrying the digest. Each chunk is acknowledged independently, so the blob travels as several short requests instead of one long-lived request.
+- **Monolithic upload** — the client sends the whole blob in a single `PUT` request with the digest. Simple, but a large blob makes one long request that has to survive the whole transfer.
+
+Docker, Podman, BuildKit, Buildah and skopeo can stream or chunk blob uploads — no special configuration is required. Keep layers small to make pushes faster and more resilient (see [Push large images](/docs/managed-services/registry/guides/pushing-large-images/) and [Container Registry limits](/docs/managed-services/registry/guides/limits/)).
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `unauthorized` on `docker login` | The password is wrong, or the credentials are a robot account that lacks access to the project | Re-retrieve the password (see the [password action](/docs/managed-services/registry/actions/password/)), or check the [robot account](/docs/managed-services/registry/guides/robot-accounts/) permissions |
+| DNS error or connection timeout on `docker login` | The URL does not match a live endpoint: wrong format (a `registry-` prefix or full UUID instead of `reg-<prefix>.space-<prefix>`), or the endpoint is still warming up right after creation (DNS record and TLS certificate provisioning take several minutes) | Check the URL against the [endpoint format](#registry-endpoint-url) and retry after a few minutes |
+| `unexpected EOF` during a large push | A single blob exceeded the ingress proxy timeout (historical issue) | See the [known issues](/docs/managed-services/registry/guides/limits/#known-issues) section; use clients that stream or chunk uploads |
+| `denied` or `unauthorized` on `docker push` | The target project does not accept your credentials (project does not exist for a robot account, or robot account lacks push scope) | Check the project name in the tag and the robot account permissions (see [robot accounts](/docs/managed-services/registry/guides/robot-accounts/)) |
+
+To check that the registry endpoint answers before pushing, query the OCI health endpoint — HTTP `200` or `401` means the endpoint is up (401 is the expected answer when unauthenticated):
+
+```bash
+curl -sS -o /dev/null -w "%{http_code}\n" "https://$REGISTRY_HOST/v2/"
+```

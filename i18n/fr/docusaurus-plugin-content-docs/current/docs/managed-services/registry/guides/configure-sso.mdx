@@ -3,6 +3,8 @@ title: Configurer l'authentification unique (SSO) Harbor
 description: Configurer l'authentification unique OIDC ou SSO entreprise pour Harbor
 sidebar_position: 6
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Configurer l'authentification unique (SSO) Harbor
@@ -44,7 +46,7 @@ En cas de doute, privilégiez **OIDC**. Il offre une meilleure compatibilité av
 2. Créez une nouvelle application (ou client) nommée `Harbor Registry` ;
 3. Définissez le type de client sur **Web application** ou **Confidential** ;
 4. Configurez l'URL de redirection (Redirect URI) :
-   `https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/c/oidc/callback` ;
+   `https://<registry-host>/c/oidc/callback` — où `<registry-host>` est l'endpoint de votre registre, dont le format exact est documenté dans [Pousser des images vers votre registre](/docs/managed-services/registry/guides/push-images/) ;
 5. Activez les flux d'autorisation suivants :
    - **Authorization Code** (obligatoire)
    - **Refresh Token** (recommandé pour la déconnexion proactive)
@@ -104,9 +106,9 @@ Voici le déroulement d'une connexion utilisateur après activation du SSO OIDC 
 
 1. Créez une application SAML dans votre IdP ;
 2. Définissez l'**Assertion Consumer Service (ACS) URL** :
-   `https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/c/saml/acs` ;
+   `https://<registry-host>/c/saml/acs` ;
 3. Définissez l'**Entity ID** :
-   `https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com` ;
+   `https://<registry-host>` ;
 4. Exportez le **certificat X.509** et les **métadonnées SAML** de votre IdP.
 
 ### Configurer Harbor pour SAML
@@ -183,8 +185,10 @@ Les utilisateurs se connectant via SSO ne sont pas automatiquement membres des p
 
 ### Via API
 
+Dans les exemples ci-dessous, remplacez `<registry-host>` par l'endpoint de votre registre — son format exact est documenté dans [Pousser des images vers votre registre](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/members" \
+curl -X POST "https://<registry-host>/api/v2.0/projects/{project_id}/members" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -223,7 +227,7 @@ Séparez les groupes d'administration système Harbor des groupes de développem
 Conservez au moins un compte administrateur local actif. En cas de défaillance du fournisseur d'identité, ce compte vous permettra de restaurer l'accès à Harbor sans intervention externe.
 
 ```bash
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users" \
+curl -X GET "https://<registry-host>/api/v2.0/users" \
   -u "admin:{password}" | jq '.[] | select(.username == "admin")'
 ```
 
@@ -236,7 +240,7 @@ Renouvelez régulièrement les credentials IdP (client secret, certificats SAML)
 Harbor journalise les événements d'authentification. Surveillez les connexions et les échecs :
 
 ```bash
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/logs?operation=login" \
+curl -X GET "https://<registry-host>/api/v2.0/logs?operation=login" \
   -u "admin:{password}"
 ```
 

@@ -3,6 +3,8 @@ title: Manage Harbor users and roles
 description: Configure the users, roles and permissions of a Harbor Container Registry
 sidebar_position: 7
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 import Tabs from '@theme/Tabs';
@@ -21,7 +23,7 @@ The Numspot API only allows you to manage the administrator password. Creating u
 Before managing users, connect to the Harbor interface:
 
 1. Retrieve the administrator password (see [Retrieve the password](/docs/managed-services/registry/actions/password/)) ;
-2. Go to `https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com` ;
+2. Go to `https://<registry-host>` — your registry endpoint, whose exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/);
 3. Log in with `admin` and the password.
 
 ## User types
@@ -67,8 +69,10 @@ For more details on robot accounts, see [Robot accounts](/docs/managed-services/
 
 ### Through the API
 
+In the examples below, replace `<registry-host>` with your registry endpoint — its exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users" \
+curl -X POST "https://<registry-host>/api/v2.0/users" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -100,7 +104,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 #### Through the API
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects" \
+curl -X POST "https://<registry-host>/api/v2.0/projects" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -115,7 +119,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 ### List projects
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects" \
+curl -X GET "https://<registry-host>/api/v2.0/projects" \
   -u "admin:{password}"
 ```
 
@@ -145,7 +149,7 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Through the API
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/members" \
+curl -X POST "https://<registry-host>/api/v2.0/projects/{project_id}/members" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -179,7 +183,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 #### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/users/{user_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -200,7 +204,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}/password" \
+curl -X PUT "https://<registry-host>/api/v2.0/users/{user_id}/password" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -214,7 +218,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 To grant or revoke administrator privileges:
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}/sysadmin" \
+curl -X PUT "https://<registry-host>/api/v2.0/users/{user_id}/sysadmin" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -234,7 +238,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Through the API
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/members" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/{project_id}/members" \
   -u "admin:{password}"
 ```
 
@@ -250,7 +254,7 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/members/{member_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/projects/{project_id}/members/{member_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -269,7 +273,7 @@ curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Through the API
 
 ```bash
-curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/members/{member_id}" \
+curl -X DELETE "https://<registry-host>/api/v2.0/projects/{project_id}/members/{member_id}" \
   -u "admin:{password}"
 ```
 
@@ -288,7 +292,7 @@ Disabling temporarily prevents login:
 #### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/users/{user_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -309,7 +313,7 @@ To restore access:
 #### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/users/{user_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -333,7 +337,7 @@ Deletion is irreversible. The history of the user's operations is retained.
 #### Through the API
 
 ```bash
-curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users/{user_id}" \
+curl -X DELETE "https://<registry-host>/api/v2.0/users/{user_id}" \
   -u "admin:{password}"
 ```
 
@@ -342,14 +346,14 @@ curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.co
 ### List all users
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users" \
+curl -X GET "https://<registry-host>/api/v2.0/users" \
   -u "admin:{password}"
 ```
 
 ### List system administrators
 
 ```bash
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/users" \
+curl -X GET "https://<registry-host>/api/v2.0/users" \
   -u "admin:{password}" | jq '.[] | select(.sysadmin_flag == true)'
 ```
 
@@ -357,7 +361,7 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 
 ```bash
 #!/bin/bash
-REGISTRY="registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com"
+REGISTRY="<registry-host>"
 AUTH="admin:password"
 
 echo "=== Export of Harbor permissions ==="

@@ -2,6 +2,8 @@
 title: Gérer le nettoyage automatique
 sidebar_position: 6
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Gérer le nettoyage automatique
@@ -87,8 +89,10 @@ Harbor prend en charge deux modes de nettoyage automatique :
 
 ### Via l'API
 
+Dans les exemples ci-dessous, remplacez `<registry-host>` par l'endpoint de votre registre — son format exact est documenté dans [Pousser des images vers votre registre](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/systeminfo" \
+curl -X GET "https://<registry-host>/api/v2.0/systeminfo" \
   -u "admin:{password}" | jq '.storage'
 ```
 
@@ -132,7 +136,7 @@ curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-
 ### Via l'API
 
 ```bash
-curl -X PUT "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/schedule" \
+curl -X PUT "https://<registry-host>/api/v2.0/system/gc/schedule" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -165,7 +169,7 @@ curl -X PUT "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-
 #### Via l'API
 
 ```bash
-curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/schedule" \
+curl -X POST "https://<registry-host>/api/v2.0/system/gc/schedule" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -196,15 +200,15 @@ curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv
 
 ```bash
 # Lister les exécutions GC
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc" \
   -u "admin:{password}"
 
 # Obtenir une exécution GC spécifique
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/{gc_id}" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc/{gc_id}" \
   -u "admin:{password}"
 
 # Obtenir le journal GC
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/{gc_id}/log" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc/{gc_id}/log" \
   -u "admin:{password}"
 ```
 
@@ -270,7 +274,7 @@ Implémentez une stratégie de nettoyage complète :
 ### Via l'API
 
 ```bash
-curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/retentions" \
+curl -X POST "https://<registry-host>/api/v2.0/retentions" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -318,7 +322,7 @@ curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv
 
 1. **Supprimer les dépôts inutilisés** :
 ```bash
-curl -X DELETE "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project}/repositories/{repo}" \
+curl -X DELETE "https://<registry-host>/api/v2.0/projects/{project}/repositories/{repo}" \
   -u "admin:{password}"
    ```
 
@@ -333,7 +337,7 @@ curl -X DELETE "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgo
 
 ```bash
 # Obtenir l'utilisation du stockage au fil du temps
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/statistics" \
+curl -X GET "https://<registry-host>/api/v2.0/statistics" \
   -u "admin:{password}" | jq '.total_storage_consumption'
 ```
 
@@ -346,7 +350,7 @@ curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-
 ### Via l'API
 
 ```bash
-curl -X PUT "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/projects/{project_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -369,7 +373,7 @@ curl -X PUT "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-
 2. Vérifiez que `delete_untagged` est activé
 3. Vérifiez les téléversements incomplets :
 ```bash
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/systeminfo" \
+curl -X GET "https://<registry-host>/api/v2.0/systeminfo" \
   -u "admin:{password}" | jq '.incomplete_upload_count'
    ```
 4. Exécutez un GC hors ligne pour un nettoyage plus agressif
@@ -401,7 +405,7 @@ curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-
 **Solutions** :
 1. Vérifiez les journaux GC pour les détails de l'erreur :
 ```bash
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/system/gc/{gc_id}/log" \
+curl -X GET "https://<registry-host>/api/v2.0/system/gc/{gc_id}/log" \
   -u "admin:{password}"
    ```
 2. Vérifiez la connectivité au stockage objet

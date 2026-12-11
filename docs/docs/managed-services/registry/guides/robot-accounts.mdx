@@ -2,6 +2,8 @@
 title: About robot accounts
 sidebar_position: 4
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # About robot accounts
@@ -85,8 +87,10 @@ Robot accounts are service accounts used for automated interactions with Harbor,
 
 ### Through the API (project level)
 
+In the examples below, replace `<registry-host>` with your registry endpoint — its exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots" \
+curl -X POST "https://<registry-host>/api/v2.0/projects/{project_id}/robots" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -144,7 +148,7 @@ Save the `secret` value immediately. It is displayed only once and cannot be ret
 ### Through the API (system level)
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/robots" \
+curl -X POST "https://<registry-host>/api/v2.0/robots" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -183,7 +187,7 @@ Store the credentials securely:
 ```bash
 ## Example: save in a Kubernetes secret
 kubectl create secret docker-registry harbor-robot-secret \
-  --docker-server=registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com \
+  --docker-server=<registry-host> \
   --docker-username='robot${project_name}+ci-cd-pipeline' \
   --docker-password='generated-secret-token'
 
@@ -197,7 +201,7 @@ export HARBOR_ROBOT_SECRET='generated-secret-token'
 #### Docker Login
 
 ```bash
-docker login registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com \
+docker login <registry-host> \
   -u 'robot${project_name}+ci-cd-pipeline' \
   -p 'generated-secret-token'
 ```
@@ -206,10 +210,10 @@ docker login registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com \
 
 ```bash
 ## Push image
-docker push registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/myproject/myimage:v1.0
+docker push <registry-host>/myproject/myimage:v1.0
 
 ## Pull image
-docker pull registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/myproject/myimage:v1.0
+docker pull <registry-host>/myproject/myimage:v1.0
 ```
 
 #### Kubernetes Image Pull Secret
@@ -222,7 +226,7 @@ metadata:
   namespace: default
 type: kubernetes.io/dockerconfigjson
 data:
-  .dockerconfigjson: ewogICJhdXRocyI6IHsKICAgICJyZWdpc3RyeS17cmVnaXN0cnlJZH0uaGNwLmNsb3VkZ291di1ldS13ZXN0LTEubnVtc3BvdC5jb20iOiB7CiAgICAgICJ1c2VybmFtZSI6ICJyb2JvdCR7cHJvamVjdF9uYW1lfStjaS1jZC1waXBlbGluZSIsCiAgICAgICJwYXNzd29yZCI6ICJnZW5lcmF0ZWQtc2VjcmV0LXRva2VuIiwKICAgICAgImF1dGgiOiAiYjNvTlRtVm1kWEJwYm1samJtRjBaVG9qTVE9PSIKICAgIH0KICB9Cn0=
+  .dockerconfigjson: ewogICJhdXRocyI6IHsKICAgICJyZWctMTIzZTQ1Njcuc3BhY2UtMTIzZTQ1NjcuaGNwLmNsb3VkZ291di1ldS13ZXN0LTEubnVtc3BvdC5jb20iOiB7CiAgICAgICJ1c2VybmFtZSI6ICJyb2JvdCR7cHJvamVjdF9uYW1lfStjaS1jZC1waXBlbGluZSIsCiAgICAgICJwYXNzd29yZCI6ICJnZW5lcmF0ZWQtc2VjcmV0LXRva2VuIiwKICAgICAgImF1dGgiOiAiY205aWIzUWtlM0J5YjJwbFkzUmZibUZ0Wlgwclkya3RZMlF0Y0dsd1pXeHBibVU2WjJWdVpYSmhkR1ZrTFhObFkzSmxkQzEwYjJ0bGJnPT0iCiAgICB9CiAgfQp9
 ```
 
 #### Kubernetes deployment
@@ -239,7 +243,7 @@ spec:
       - name: harbor-robot-secret
       containers:
       - name: myapp
-        image: registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/myproject/myimage:v1.0
+        image: <registry-host>/myproject/myimage:v1.0
 ```
 
 #### CI/CD (GitLab CI)
@@ -247,7 +251,7 @@ spec:
 ```yaml
 ## .gitlab-ci.yml
 variables:
-  HARBOR_REGISTRY: registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com
+  HARBOR_REGISTRY: <registry-host>
   HARBOR_USER: robot${project_name}+ci-cd-pipeline
   HARBOR_PASSWORD: generated-secret-token
 
@@ -282,7 +286,7 @@ jobs:
       - name: Login to Harbor
         uses: docker/login-action@v2
         with:
-          registry: registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com
+          registry: <registry-host>
           username: ${{ secrets.HARBOR_ROBOT_USER }}
           password: ${{ secrets.HARBOR_ROBOT_SECRET }}
 
@@ -290,7 +294,7 @@ jobs:
         uses: docker/build-push-action@v4
         with:
           push: true
-          tags: registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/myproject/myimage:${{ github.sha }}
+          tags: <registry-host>/myproject/myimage:${{ github.sha }}
 ```
 
 ---
@@ -308,11 +312,11 @@ jobs:
 
 ```bash
 ## List project-level robots
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/{project_id}/robots" \
   -u "admin:{password}"
 
 ## List system-level robots
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/robots" \
+curl -X GET "https://<registry-host>/api/v2.0/robots" \
   -u "admin:{password}"
 ```
 
@@ -331,7 +335,7 @@ curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/a
 #### Through the API
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots/{robot_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/projects/{project_id}/robots/{robot_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -363,7 +367,7 @@ Regenerate the robot account secret:
 #### Through the API
 
 ```bash
-curl -X PATCH "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots/{robot_id}" \
+curl -X PATCH "https://<registry-host>/api/v2.0/projects/{project_id}/robots/{robot_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -388,7 +392,7 @@ Refreshing the secret immediately invalidates the old secret. Update all systems
 Disable temporarily without deleting:
 
 ```bash
-curl -X PUT "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots/{robot_id}" \
+curl -X PUT "https://<registry-host>/api/v2.0/projects/{project_id}/robots/{robot_id}" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -411,7 +415,7 @@ Deletion is permanent. All systems that use the robot account will lose access.
 #### Through the API
 
 ```bash
-curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots/{robot_id}" \
+curl -X DELETE "https://<registry-host>/api/v2.0/projects/{project_id}/robots/{robot_id}" \
   -u "admin:{password}"
 ```
 
@@ -449,7 +453,7 @@ curl -X DELETE "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.co
 ### Robot for a CI/CD pipeline
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots" \
+curl -X POST "https://<registry-host>/api/v2.0/projects/{project_id}/robots" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -473,7 +477,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 ### Robot for a Kubernetes deployment
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/robots" \
+curl -X POST "https://<registry-host>/api/v2.0/projects/{project_id}/robots" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -496,7 +500,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 ### Replication robot
 
 ```bash
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/robots" \
+curl -X POST "https://<registry-host>/api/v2.0/robots" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -537,7 +541,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 
 ```bash
 ## Retrieve the audit logs for a robot account
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/{project_id}/logs?username=robot%24{project_name}%2Bci-pipeline" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/{project_id}/logs?username=robot%24{project_name}%2Bci-pipeline" \
   -u "admin:{password}" | jq '.[] | {operation: .operation, repository: .repo_name, time: .op_time}'
 ```
 

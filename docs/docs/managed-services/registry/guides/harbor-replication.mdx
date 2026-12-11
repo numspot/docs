@@ -2,7 +2,7 @@
 title: Configure Harbor replication
 sidebar_position: 2
 last_update:
-  date: 2026-11-04
+  date: 2026-12-11
 draft: false
 ---
 
@@ -114,7 +114,7 @@ curl -X POST "https://api.cloudgouv-eu-west-1.numspot.com/registry/spaces/{space
     "state": "CREATING",
     "message": "Registry is being provisioned"
   },
-  "host": "https://registry-123e4567-e89b-12d3-a456-426614174000.hcp.cloudgouv-eu-west-1.numspot.com"
+  "host": "reg-123e4567.space-123e4567.hcp.cloudgouv-eu-west-1.numspot.com"
 }
 ```
 
@@ -187,8 +187,8 @@ External Registry          Numspot Container Registry
 
 #### Step 1: Access the Harbor interface
 
-1. Retrieve your registry host from the API response or the Numspot console
-2. Go to: `https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com`
+1. Retrieve your registry host from the API response or the Numspot console — its exact format is documented in [Push images to your registry](/docs/managed-services/registry/guides/push-images/#registry-endpoint-url)
+2. Go to: `https://<registry-host>`
 3. Log in with:
    - **Username**: `admin`
    - **Password**: use the password obtained via the API (section 1.2)
@@ -265,18 +265,18 @@ Once replication is complete:
 
 ```bash
 ## List the repositories in the Numspot registry
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/1/repositories" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/1/repositories" \
   -u "admin:{password}"
 
 ## Pull an image from Numspot
-docker pull registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/library/nginx:latest
+docker pull <registry-host>/library/nginx:latest
 ```
 
 ### 2.3 Example: Migrate from AWS ECR
 
 ```bash
 ## Create an endpoint for AWS ECR
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/registries" \
+curl -X POST "https://<registry-host>/api/v2.0/registries" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -292,7 +292,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
   }'
 
 ## Create a pull replication rule
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/policies" \
+curl -X POST "https://<registry-host>/api/v2.0/replication/policies" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -309,7 +309,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
   }'
 
 ## Trigger the replication
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/executions" \
+curl -X POST "https://<registry-host>/api/v2.0/replication/executions" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{"policy_id": 1}'
@@ -436,7 +436,7 @@ Keep documentation of:
 
 ```bash
 ## Create an endpoint for AWS ECR (destination)
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/registries" \
+curl -X POST "https://<registry-host>/api/v2.0/registries" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -451,7 +451,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
   }'
 
 ## Create a push replication rule
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/policies" \
+curl -X POST "https://<registry-host>/api/v2.0/replication/policies" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -470,7 +470,7 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
   }'
 
 ## Run the push replication
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/executions" \
+curl -X POST "https://<registry-host>/api/v2.0/replication/executions" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{"policy_id": 2}'
@@ -617,13 +617,13 @@ Replicate between two Numspot Container Registry instances:
 ## Destination: EU-West-2 Registry (dest-registry-id)
 
 ## On the source registry, create an endpoint for the destination
-curl -X POST "https://registry-{source-registry-id}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/registries" \
+curl -X POST "https://<source-registry-host>/api/v2.0/registries" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "dr-registry-eu-west-2",
     "type": "harbor",
-    "url": "https://registry-{dest-registry-id}.hcp.cloudgouv-eu-west-2.numspot.com",
+    "url": "https://<dest-registry-host>",
     "credential": {
       "access_key": "admin",
       "access_secret": "{dest-registry-password}"
@@ -631,7 +631,7 @@ curl -X POST "https://registry-{source-registry-id}.hcp.cloudgouv-eu-west-1.nums
   }'
 
 ## Create a push replication rule for the DR
-curl -X POST "https://registry-{source-registry-id}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/policies" \
+curl -X POST "https://<source-registry-host>/api/v2.0/replication/policies" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -655,7 +655,7 @@ Create a daily backup to an external cloud provider:
 
 ```bash
 ## Create a scheduled replication (runs daily at 2 a.m.)
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/policies" \
+curl -X POST "https://<registry-host>/api/v2.0/replication/policies" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -684,7 +684,7 @@ Migrate only specific images:
 
 ```bash
 ## Migrate only production images with semantic versioning
-curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/policies" \
+curl -X POST "https://<registry-host>/api/v2.0/replication/policies" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -726,15 +726,15 @@ curl -X POST "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/
 
 ```bash
 ## List the replication executions
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/executions?policy_id=1" \
+curl -X GET "https://<registry-host>/api/v2.0/replication/executions?policy_id=1" \
   -u "admin:{password}"
 
 ## Get the details of a specific execution
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/executions/{execution_id}/tasks" \
+curl -X GET "https://<registry-host>/api/v2.0/replication/executions/{execution_id}/tasks" \
   -u "admin:{password}"
 
 ## Check the status of an execution
-curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/executions/{execution_id}" \
+curl -X GET "https://<registry-host>/api/v2.0/replication/executions/{execution_id}" \
   -u "admin:{password}" | jq '.status'
 ```
 
@@ -794,13 +794,13 @@ For **Harbor** (Numspot or external):
 **Solutions**:
 1. Check the destination storage quota:
    ```bash
-   curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/systeminfo" \
+   curl -X GET "https://<registry-host>/api/v2.0/systeminfo" \
      -u "admin:{password}" | jq '.storage'
    ```
 
 2. Check the logs of the failed tasks:
    ```bash
-   curl -X GET "https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/replication/executions/{execution_id}/tasks?status=error" \
+   curl -X GET "https://<registry-host>/api/v2.0/replication/executions/{execution_id}/tasks?status=error" \
      -u "admin:{password}"
    ```
 
@@ -898,7 +898,7 @@ Authorization: Bearer {token}
 #### Base URL
 
 ```text
-https://registry-{registryId}.hcp.cloudgouv-eu-west-1.numspot.com
+https://<registry-host>
 ```
 
 #### Create a replication endpoint

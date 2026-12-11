@@ -2,6 +2,8 @@
 title: Configurer le proxy cache
 sidebar_position: 3
 draft: false
+last_update:
+  date: 2026-12-11
 ---
 
 # Configurer le proxy cache
@@ -144,8 +146,10 @@ Avant de créer un projet proxy cache, configurez un endpoint pour le registry a
 
 ### Via API
 
+Dans les exemples ci-dessous, remplacez `<registry-host>` par l'endpoint de votre registre — son format exact est documenté dans [Pousser des images vers votre registre](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/registries" \
+curl -X POST "https://<registry-host>/api/v2.0/registries" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -182,7 +186,7 @@ curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv
 ### Via API
 
 ```bash
-curl -X POST "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects" \
+curl -X POST "https://<registry-host>/api/v2.0/projects" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -205,13 +209,13 @@ Tirez des images via le projet proxy cache :
 
 ```bash
 # Tirer une image officielle Docker Hub via le cache
-docker pull reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/library/nginx:latest
+docker pull <registry-host>/docker-hub-cache/library/nginx:latest
 
 # Tirer une image d'un dépôt utilisateur via le cache
-docker pull reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/myuser/myimage:v1.0
+docker pull <registry-host>/docker-hub-cache/myuser/myimage:v1.0
 
 # Tirer une image AWS ECR via le cache
-docker pull reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/aws-ecr-cache/my-app:latest
+docker pull <registry-host>/aws-ecr-cache/my-app:latest
 ```
 
 ### Dans Kubernetes
@@ -226,7 +230,7 @@ metadata:
 spec:
   containers:
   - name: nginx
-    image: reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/library/nginx:latest
+    image: <registry-host>/docker-hub-cache/library/nginx:latest
 ```
 
 ### Dans Docker Compose
@@ -235,7 +239,7 @@ spec:
 version: '3'
 services:
   nginx:
-    image: reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/docker-hub-cache/library/nginx:latest
+    image: <registry-host>/docker-hub-cache/library/nginx:latest
 ```
 
 ---
@@ -288,14 +292,16 @@ External Registry → Harbor Instance A (Prod) → Harbor Instance B (DR)
 
 Créez des endpoints pointant vers d'autres registries Numspot :
 
+Dans les exemples ci-dessous, remplacez `<dest-registry-host>` par l'endpoint du registre destination — le format d'endpoint est documenté dans [Pousser des images vers votre registre](/docs/managed-services/registry/guides/push-images/).
+
 ```bash
-curl -X POST "https://registry-{dest-id}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/registries" \
+curl -X POST "https://<dest-registry-host>/api/v2.0/registries" \
   -u "admin:{password}" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "harbor-prod",
     "type": "harbor",
-    "url": "https://registry-{source-id}.hcp.cloudgouv-eu-west-1.numspot.com",
+    "url": "https://<source-registry-host>",
     "credential": {
       "access_key": "admin",
       "access_secret": "source-registry-password"
@@ -317,11 +323,11 @@ curl -X POST "https://registry-{dest-id}.hcp.cloudgouv-eu-west-1.numspot.com/api
 
 ```bash
 # Lister les dépôts dans le projet proxy cache
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/docker-hub-cache/repositories" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/docker-hub-cache/repositories" \
   -u "admin:{password}"
 
 # Obtenir les détails d'un dépôt
-curl -X GET "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
+curl -X GET "https://<registry-host>/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
   -u "admin:{password}"
 ```
 
@@ -351,7 +357,7 @@ Forcez le rafraîchissement des images en cache :
 
 ```bash
 # Supprimer un dépôt en cache
-curl -X DELETE "https://reg-{registryIdPrefix}.space-{spaceIdPrefix}.hcp.cloudgouv-eu-west-1.numspot.com/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
+curl -X DELETE "https://<registry-host>/api/v2.0/projects/docker-hub-cache/repositories/library%2Fnginx" \
   -u "admin:{password}"
 ```
 

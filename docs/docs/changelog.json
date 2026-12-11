@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "service": "Container Registry",
+      "status": "added",
+      "date": "2026-12-11",
+      "title": "Push images guide: registry URL format, authentication and tag format",
+      "description": "New step-by-step guide to authenticate and push container images to the Container Registry: exact registry endpoint URL format (reg-<registry ID prefix>.space-<space ID prefix>.hcp.<zone>.numspot.com), administrator password retrieval, docker login, image tag format (<registry-host>/<project>/<image>:<tag>), push and pull verification, blob upload modes (chunked vs monolithic) and troubleshooting for login failures, endpoint warm-up after creation and the unexpected EOF error. The same release corrects the registry endpoint pattern used across the registry guides (registry-<registryId>.hcp.<zone>.numspot.com): the updated guides now refer to a <registry-host> placeholder documented in the new guide, the registry status/update action pages show the real host shape, and the malformed eu-west-2 example is removed from the replication guide.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "Inventory",
       "status": "added",
       "date": "2026-12-01",
