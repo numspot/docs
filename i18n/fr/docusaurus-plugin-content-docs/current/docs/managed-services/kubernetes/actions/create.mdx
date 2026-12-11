@@ -4,7 +4,7 @@ sidebar_label: Créer des clusters Kubernetes
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-11-27
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -212,31 +212,30 @@ Le choix entre réseau **Privé** et **Public** détermine qui peut accéder à 
         Pour créer un cluster Kubernetes avec Terraform, utilisez le bloc de ressource suivant :
 
         ```hcl
-        resource "numspot_kubernetes_cluster" "mon_cluster" {
-          space_id   = var.space_id
+        resource "numspot_kubernetes_cluster" "cluster" {
           name       = "mon-cluster"
           version    = "1.36"
           cidr       = "10.0.0.0/16"
-
-          node_pool {
-            name          = "default-pool"
-            node_type     = "standard-2"
-            min_nodes     = 1
-            max_nodes     = 3
-            auto_scaling  = true
-          }
+          profile    = "small"
+          visibility = "INTERNAL"
         }
         ```
 
+        Le cluster est créé dans l'espace défini dans la configuration du provider (`space_id`). Les groupes de nœuds sont des ressources distinctes : voir [Ajouter un groupe de nœuds à un cluster Kubernetes](/docs/managed-services/kubernetes/actions/nodepools-add/).
+
 ### Paramètres clés
 
-        | Paramètre       | Description                                                                 | Exemple                     |
-        |-----------------|-----------------------------------------------------------------------------|-----------------------------|
-        | `space_id`      | ID de l'espace Numspot où créer le cluster.                                | `"sp-123456"`               |
-        | `name`          | Nom du cluster (1-63 caractères, lettres minuscules, chiffres, tirets).    | `"mon-cluster-prod"`         |
-        | `version`       | Version de Kubernetes (ex. : `1.36`).                                      | `"1.36"`                    |
-        | cidr          | Plage CIDR pour le cluster (ex. : `10.0.0.0/16`).                          | `"10.0.0.0/16"`             |
-        | `node_pool`     | Configuration du groupe de nœuds (type, autoscaling, etc.).               | Voir bloc ci-dessus.        |
+        | Paramètre        | Description                                                                                                                         | Exemple          |
+        | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+        | `name`           | Nom du cluster : lettres minuscules, chiffres, tirets et underscores, commençant et finissant par une lettre ou un chiffre.          | `"mon-cluster"`  |
+        | `version`        | Version de Kubernetes, listée dans [Versions et lifecycle](/docs/managed-services/kubernetes/supported-versions/).                  | `"1.36"`         |
+        | cidr             | Plage CIDR du cluster.                                                                                                              | `"10.0.0.0/16"`  |
+        | `profile`        | Profil du cluster.                                                                                                                  | `"small"`        |
+        | `visibility`     | `INTERNAL` (réseau privé) ou `EXTERNAL` (réseau public).                                                                            | `"INTERNAL"`     |
+        | `air_gap`        | Facultatif. Si `true`, les charges de travail n'ont pas accès à Internet.                                                           | `false`          |
+        | `dedicated_etcd` | Facultatif. Si `true`, déploie un cluster etcd dédié pour isoler les données.                                                       | `false`          |
+
+        Modifier `name`, `version`, `cidr`, `profile` ou `visibility` conduit Terraform à remplacer le cluster.
 
 ### Étapes suivantes
 
@@ -250,9 +249,10 @@ Le choix entre réseau **Privé** et **Public** détermine qui peut accéder à 
            ```
 
         :::tip
-        Assurez-vous d'avoir les permissions IAM requises :
-          - `Kubernetes.ClusterCreate`
-          - `Kubernetes.NodePoolManage`
+        Assurez-vous de disposer de la permission IAM requise :
+
+        - `kubernetes.cluster.create`
+
         Consultez la [documentation Terraform Numspot](https://registry.terraform.io/providers/numspot/numspot/latest/docs/resources/kubernetes_cluster) pour plus de détails.
         :::
     </TabItem>
