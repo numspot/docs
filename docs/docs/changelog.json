@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "service": "Container Registry",
+      "status": "added",
+      "date": "2026-12-11",
+      "title": "Pull images into a Kubernetes cluster: step-by-step guide",
+      "description": "New guide documenting how to pull container images from the Container Registry into a Kubernetes cluster: robot account with pull and read permissions, image pull secret creation (kubectl create secret docker-registry, declarative manifest for GitOps), imagePullSecrets reference in deployments, optional service account attachment, end-to-end pull verification and troubleshooting for ErrImagePull and ImagePullBackOff (401/403, secret namespace mismatch, endpoint format, manifest unknown). It also covers pushing from jobs that build images inside the cluster: the same robot account and docker config secret mounted into the build pod (Kaniko, BuildKit, Buildah). The push images and robot accounts guides now link to it.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "Kubernetes",
       "status": "added",
       "date": "2026-12-11",

@@ -5,7 +5,7 @@ sidebar_label: Pousser des images
 sidebar_position: 9.5
 draft: false
 last_update:
-  date: 2026-12-11
+  date: 2026-12-12
 ---
 
 # Pousser des images vers votre registre
@@ -103,6 +103,8 @@ docker image inspect "$REGISTRY_HOST/library/hello:1.0.0" --format '{{index .Rep
 ```
 
 Le digest doit correspondre au digest renvoyé par le push (`sha256:…`). Les images récupérées depuis votre registre peuvent s'exécuter partout où des clients compatibles Docker existent.
+
+Pour récupérer ces images dans un [cluster Kubernetes](/docs/managed-services/kubernetes/concepts/), voir [Récupérer des images dans un cluster Kubernetes](/docs/managed-services/registry/guides/pull-images-into-kubernetes/).
 
 ## Fonctionnement de l'envoi d'une image
 

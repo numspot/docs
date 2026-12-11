@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "service": "Container Registry",
+      "status": "added",
+      "date": "2026-12-11",
+      "title": "Récupérer des images dans un cluster Kubernetes : guide pas à pas",
+      "description": "Un nouveau guide documente la récupération d'images de conteneurs depuis le Container Registry dans un cluster Kubernetes : compte robot avec permissions de pull et de lecture, création du secret d'extraction d'images (kubectl create secret docker-registry, manifeste déclaratif pour le GitOps), référence imagePullSecrets dans les déploiements, association optionnelle à un service account, vérification de bout en bout du pull et dépannage des erreurs ErrImagePull et ImagePullBackOff (401/403, secret dans un autre namespace, format d'URL, manifest unknown). Il couvre également le push depuis les jobs qui construisent des images dans le cluster : le même compte robot et le même secret de configuration Docker monté dans le pod de build (Kaniko, BuildKit, Buildah). Les guides de push d'images et de comptes robot y renvoient désormais.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "Kubernetes",
       "status": "added",
       "date": "2026-12-11",

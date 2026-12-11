@@ -1,0 +1,191 @@
+---
+title: Récupérer des images dans un cluster Kubernetes - Container Registry
+description: "Guide pas à pas pour récupérer des images de conteneurs depuis le Container Registry Numspot dans un cluster Kubernetes : compte robot avec permissions de pull, secret d'extraction d'images avec kubectl create secret docker-registry, imagePullSecrets dans les déploiements, manifeste déclaratif pour le GitOps, association à un compte de service, push depuis les jobs de build dans le cluster et dépannage des erreurs ErrImagePull et ImagePullBackOff."
+sidebar_label: Récupérer des images dans Kubernetes
+sidebar_position: 9.6
+draft: false
+last_update:
+  date: 2026-12-11
+---
+
+# Récupérer des images dans un cluster Kubernetes
+
+Ce guide vous accompagne pour récupérer des images de conteneurs depuis le Container Registry dans un [cluster Kubernetes](/docs/managed-services/kubernetes/concepts/) : création d'un compte robot dédié à l'extraction d'images, enregistrement de ses identifiants dans un secret d'extraction d'images, référence de ce secret dans vos déploiements, puis push depuis des jobs de build exécutés dans le cluster.
+
+## Avant de commencer
+
+- Une instance de Container Registry à l'état `running` dans votre espace, avec au moins une image poussée (voir [Concepts du Container Registry](/docs/managed-services/registry/concepts/) et [Pousser des images vers votre registre](/docs/managed-services/registry/guides/push-images/)).
+- L'URL du point d'accès au registre — son format est `reg-<préfixe de l'ID du registre>.space-<préfixe de l'ID de l'espace>.hcp.<zone>.numspot.com` (voir le [format de l'URL](/docs/managed-services/registry/guides/push-images/#url-du-point-daccès-au-registre)).
+- Un compte robot de niveau projet avec les permissions **Pull** et **Read** sur le projet (voir le modèle [Robot pour déploiement Kubernetes](/docs/managed-services/registry/guides/robot-accounts/#robot-pour-déploiement-kubernetes)).
+- Un accès `kubectl` à votre cluster (voir [Récupérer le kubeconfig](/docs/managed-services/kubernetes/actions/kubeconfig/)).
+- Un cluster dont les nœuds peuvent joindre le point d'accès au registre sur le port 443 : le cluster récupère les images directement depuis l'endpoint public — les recommandations VPN et restriction IP de [Sécuriser l'authentification Harbor](/docs/managed-services/registry/guides/security-authentication/) concernent l'accès humain, pas les pulls du cluster.
+
+## Fonctionnement
+
+Le kubelet s'authentifie auprès du registre avec un secret d'extraction d'images : un secret Kubernetes de type `kubernetes.io/dockerconfigjson` qui stocke le nom d'utilisateur et le secret du compte robot. Un pod peut récupérer des images privées dès que son namespace contient le secret et que sa spécification le référence — directement via `imagePullSecrets`, ou indirectement via son compte de service (service account).
+
+## Étape 1 : créer le compte robot
+
+Créez un compte robot de niveau projet avec les permissions **Pull** et **Read**. Le modèle [Robot pour déploiement Kubernetes](/docs/managed-services/registry/guides/robot-accounts/#robot-pour-déploiement-kubernetes) du guide des comptes robot crée exactement ce compte via l'API.
+
+| Champ | Valeur |
+| --- | --- |
+| **Nom** | `k8s-deploy` |
+| **Permissions** | Pull + Read |
+| **Portée** | Le projet Harbor qui contient les images |
+
+Le nom d'utilisateur obtenu suit le format `robot$<nom_du_projet>+k8s-deploy`. Enregistrez immédiatement la valeur du secret : elle n'est affichée qu'une seule fois et ne peut pas être récupérée ultérieurement.
+
+## Étape 2 : créer le secret d'extraction d'images
+
+Créez un secret de type `docker-registry` avec les identifiants du compte robot :
+
+```bash
+export REGISTRY_HOST="reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com"
+
+read -rs REGISTRY_PASSWORD # collez le secret du compte robot, puis appuyez sur Entrée
+
+kubectl create secret docker-registry harbor-robot-secret \
+  --docker-server="$REGISTRY_HOST" \
+  --docker-username='robot$monprojet+k8s-deploy' \
+  --docker-password="$REGISTRY_PASSWORD" \
+  --namespace=default
+```
+
+Mettez le nom d'utilisateur entre guillemets simples : le nom du compte robot contient un `$` (`robot$<nom_du_projet>+<nom>`), et des guillemets doubles feraient développer la variable par votre shell et corrompre silencieusement le nom d'utilisateur. Lisez le secret dans une variable plutôt que de le passer en ligne de commande : un secret saisi en argument est enregistré dans l'historique de votre shell et visible dans la liste des processus.
+
+Vérifiez que le secret contient le bon hôte et le bon nom d'utilisateur :
+
+```bash
+kubectl get secret harbor-robot-secret \
+  --output="jsonpath={.data.\.dockerconfigjson}" | base64 --decode
+```
+
+Le résultat doit lister l'hôte de votre registre sous `auths`. Le résultat décodé contient le secret du compte robot en clair — pour vérifier l'hôte sans l'afficher, ajoutez `| jq '.auths | keys'` à la commande.
+
+:::warning
+Un secret d'extraction d'images est limité à un namespace : seuls les pods exécutés dans le même namespace peuvent l'utiliser, et l'associer à un compte de service ne lève pas cette limite — un compte de service est lui aussi limité à un namespace. Créez-le dans chaque namespace qui doit récupérer des images du registre, ou associez-le à un compte de service dans chacun de ces namespaces (voir ci-dessous).
+:::
+
+## Étape 3 : référencer le secret dans la charge de travail
+
+Ajoutez une entrée `imagePullSecrets` à la spécification du pod de votre déploiement :
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      imagePullSecrets:
+        - name: harbor-robot-secret
+      containers:
+        - name: myapp
+          image: reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com/monprojet/monimage:1.0.0
+```
+
+Le chemin de l'image suit le même format `<registry-host>/<project>/<image>:<tag>` qu'un `docker pull` (voir [Taguer et pousser une image](/docs/managed-services/registry/guides/push-images/#taguer-et-pousser-une-image)). Les connexions sont toujours chiffrées avec TLS (voir [Sécuriser l'authentification Harbor](/docs/managed-services/registry/guides/security-authentication/)).
+
+## Alternative : générer le secret sous forme de manifeste déclaratif
+
+Pour les workflows GitOps, générez le manifeste du secret sans l'appliquer :
+
+```bash
+kubectl create secret docker-registry harbor-robot-secret \
+  --docker-server="$REGISTRY_HOST" \
+  --docker-username='robot$monprojet+k8s-deploy' \
+  --docker-password="$REGISTRY_PASSWORD" \
+  --dry-run=client -o yaml > harbor-robot-secret.yaml
+```
+
+Appliquez le manifeste directement, ou transmettez-le à votre pipeline GitOps. Le fichier généré stocke le secret du compte robot en base64 — encodé, pas chiffré — ne le commitez donc jamais dans un dépôt. Stockez-le dans une solution de gestion de secrets comme [Secret Manager](/docs/managed-services/secret-manager/concepts/) de Numspot et injectez-le au moment du déploiement.
+
+## Optionnel : associer le secret à un compte de service
+
+Plutôt que d'ajouter `imagePullSecrets` à chaque charge de travail, associez le secret à un compte de service. Tous les pods s'exécutant avec ce compte de service peuvent alors récupérer des images du registre :
+
+```bash
+kubectl patch serviceaccount default \
+  --namespace=default \
+  --type merge \
+  --patch '{"imagePullSecrets": [{"name": "harbor-robot-secret"}]}'
+```
+
+:::warning
+Associer le secret au compte de service `default` le rend disponible pour tous les pods qui s'exécutent avec ce compte de service, y compris ceux qui n'en ont pas besoin. Un patch de fusion JSON remplace toute la liste `imagePullSecrets` : les entrées déjà associées au compte sont supprimées. Privilégiez une entrée `imagePullSecrets` explicite par charge de travail, ou un compte de service dédié par application.
+:::
+
+## Vérifier la récupération
+
+Lancez un déploiement de test avec l'image du registre. Le pod créé ci-dessous ne porte pas d'entrée `imagePullSecrets` — il résout le secret via le compte de service `default` : terminez d'abord l'étape précédente, ou ajoutez une entrée `imagePullSecrets` explicite au déploiement :
+
+```bash
+kubectl create deployment test-pull \
+  --image="reg-123e4567.space-89abcd01.hcp.eu-west-2.numspot.com/monprojet/monimage:1.0.0" \
+  --namespace=default
+
+kubectl rollout status deployment/test-pull --namespace=default
+```
+
+Un message `successfully rolled out` confirme que l'image a été récupérée avec succès — les événements du pod affichent les détails de l'authentification. Supprimez le déploiement de test ensuite :
+
+```bash
+kubectl delete deployment test-pull --namespace=default
+```
+
+## Pousser des images depuis l'intérieur du cluster
+
+Les jobs qui construisent des images dans le cluster (Kaniko, BuildKit, Buildah dans un pod de CI) poussent avec un compte robot qui détient la permission **Push** — pas avec le compte réservé au pull de l'étape 1. Ils lisent les identifiants dans un fichier de configuration Docker monté, pas dans `imagePullSecrets`, qui ne sert qu'au kubelet pour les pulls.
+
+Créez un compte robot dédié avec la permission **Push** (plus **Create** pour un premier push vers un nouveau dépôt — voir le modèle [Robot pour pipeline CI/CD](/docs/managed-services/registry/guides/robot-accounts/#robot-pour-pipeline-cicd)), créez pour lui un secret de type `docker-registry` comme décrit à l'étape 2 — nommez-le `harbor-push-secret` pour séparer les identifiants de pull et de push — puis montez-le dans le pod de build :
+
+```yaml
+spec:
+  containers:
+    - name: build
+      image: gcr.io/kaniko-project/executor:v1.24.0
+      volumeMounts:
+        - name: docker-config
+          mountPath: /kaniko/.docker
+          readOnly: true
+  volumes:
+    - name: docker-config
+      secret:
+        secretName: harbor-push-secret
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+```
+
+Le chemin de montage ci-dessus est celui qu'attend Kaniko. Kaniko n'est plus maintenu — la v1.24.0 est sa dernière version — évaluez donc d'abord des builders maintenus comme BuildKit. BuildKit lit le même format de configuration Docker depuis le répertoire indiqué dans `DOCKER_CONFIG` (la variable pointe vers le répertoire, pas vers le fichier), et Buildah, Podman et skopeo acceptent le fichier via `--authfile`. Taguez et poussez ensuite exactement comme décrit dans [Taguer et pousser une image](/docs/managed-services/registry/guides/push-images/#taguer-et-pousser-une-image).
+
+:::warning
+Tout ce qui s'exécute dans le conteneur de build peut lire la configuration Docker montée : une étape `RUN`, un script d'installation de paquet ou une image de base compromise peuvent exfiltrer l'identifiant du compte robot, qui donne un accès en push jusqu'à sa rotation manuelle. Utilisez un compte robot dédié au build, à expiration courte, avec seulement la permission **Push**, et ne construisez que des entrées de confiance.
+:::
+
+## Dépannage
+
+| Symptôme | Cause probable | Solution |
+| --- | --- | --- |
+| `ErrImagePull` / `ImagePullBackOff` avec `401 unauthorized` | Le secret du compte robot est incorrect, expiré, ou a été rafraîchi après la création du secret d'extraction | Recréez le secret d'extraction avec le secret actuel du compte robot, puis redémarrez les charges de travail qui le référencent — les pods en cours gardent l'image précédemment récupérée jusqu'à leur replanification. Vérifiez l'expiration du compte robot (voir [dépannage des comptes robot](/docs/managed-services/registry/guides/robot-accounts/#dépannage)) |
+| `ErrImagePull` avec `403 forbidden` | Le compte robot n'a pas la permission **Pull**, ou est limité à un autre projet | Vérifiez les [combinaisons de permissions](/docs/managed-services/registry/guides/robot-accounts/#combinaisons-de-permissions-courantes) et le nom du projet dans le chemin de l'image |
+| Événement `FailedToRetrieveImagePullSecret` (`Unable to retrieve some image pull secrets …`) dans le pod | Le secret se trouve dans un namespace différent de celui du pod | Recréez le secret dans le namespace du pod, ou [associez-le à un compte de service](#optionnel--associer-le-secret-à-un-compte-de-service) |
+| Erreur DNS ou dépassement de délai de connexion dans les événements du pod | L'URL ne correspond pas à un registre actif : format incorrect, ou instance créée depuis quelques minutes seulement | Vérifiez le [format de l'URL](/docs/managed-services/registry/guides/push-images/#url-du-point-daccès-au-registre) et réessayez — la création de l'enregistrement DNS et du certificat TLS prend plusieurs minutes |
+| `manifest unknown` lors du pull | Le chemin de l'image ne correspond à aucun dépôt existant : projet, nom d'image ou tag erroné | Poussez d'abord l'image (voir [Pousser des images](/docs/managed-services/registry/guides/push-images/)) et vérifiez le chemin complet de l'image |
+| Le pull fonctionne avec `docker pull` mais pas depuis le cluster, avec `401 unauthorized` | La charge de travail ne référence pas le secret — le kubelet retombe sur un pull anonyme | Ajoutez l'entrée `imagePullSecrets` ou associez le secret à un compte de service, puis consultez les événements du pod |
+
+Pour diagnostiquer un pod en échec, inspectez ses événements — ils contiennent l'erreur exacte renvoyée par le registre :
+
+```bash
+kubectl describe pod <nom-du-pod> --namespace=default
+```

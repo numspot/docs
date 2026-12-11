@@ -5,7 +5,7 @@ sidebar_label: Push images
 sidebar_position: 9.5
 draft: false
 last_update:
-  date: 2026-12-11
+  date: 2026-12-12
 ---
 
 # Push images to your registry
@@ -103,6 +103,8 @@ docker image inspect "$REGISTRY_HOST/library/hello:1.0.0" --format '{{index .Rep
 ```
 
 The digest must match the digest reported by the push (`sha256:…`). Images pulled from your registry can run anywhere Docker-compatible clients run.
+
+To pull these images into a Kubernetes cluster, see [Pull images into a Kubernetes cluster](/docs/managed-services/registry/guides/pull-images-into-kubernetes/).
 
 ## How image upload works
 
