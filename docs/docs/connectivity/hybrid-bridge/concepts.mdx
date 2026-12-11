@@ -47,7 +47,7 @@ Once the bridge is created, network traffic between the VPC and the managed serv
 
 ### Bidirectionality
 
-Traffic is bidirectional between the VPC and the managed services, except for Kubernetes: the containers of the worker nodes of a managed [cluster Kubernetes](/docs/managed-services/kubernetes/concepts/) can access the VPC, but a VM of the VPC cannot reach a container of the cluster Kubernetes through the bridge.
+Traffic is bidirectional between the VPC and the managed services, except for Kubernetes: the containers of the worker nodes of a managed [Kubernetes cluster](/docs/managed-services/kubernetes/concepts/) can access the VPC, but a VM of the VPC cannot reach a container of the Kubernetes cluster through the bridge.
 
 ## Network configuration
 
@@ -76,7 +76,7 @@ Once the bridge connection is established, the VM of the IaaS VPC can reach the 
 
 To retrieve the `host` of a managed service:
 * [Retrieve the status of a PostgreSQL cluster](/docs/managed-services/postgresql/actions/status/);
-* [Retrieve the status of a cluster Kubernetes](/docs/managed-services/kubernetes/actions/status/);
+* [Retrieve the status of a Kubernetes cluster](/docs/managed-services/kubernetes/actions/status/);
 * [Retrieve the status of a Container Registry](/docs/managed-services/registry/actions/status/).
 
 For a complete example of connecting a VM to a managed Kubernetes cluster, see the guide [Connect a VM to a managed Kubernetes cluster](/docs/managed-services/kubernetes/guides/connect-vm-to-cluster/).

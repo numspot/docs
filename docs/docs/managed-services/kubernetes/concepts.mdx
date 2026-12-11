@@ -14,7 +14,7 @@ import ActionsSummary from '@site/src/components/ActionsSummary';
 ## Introduction
 
 The Kubernetes managed service enables customers to deploy, manage and scale containerized applications in a high-availability cloud environment.
-This service is used to create a cluster Kubernetes in a **Service cluster** without managing the underlying infrastructure.
+This service is used to create a Kubernetes cluster in a **Service cluster** without managing the underlying infrastructure.
 Users can also manage node pools, retrieve the `kubeconfig` file, and use [GPU (Graphics Processing Unit)](/docs/compute/gpu/concept/) for compute-intensive workloads.
 
 ### Benefits of the Kubernetes managed service
@@ -28,7 +28,7 @@ Users can also manage node pools, retrieve the `kubeconfig` file, and use [GPU (
 
 ### 1. Creating a high-availability cluster
 
-A high-availability cluster Kubernetes is designed to provide optimal service continuity.
+A high-availability Kubernetes cluster is designed to provide optimal service continuity.
 
 The control plane is redundant by design at Numspot.
 The master node of the control plane is replicated in each of the available AZ in the region.
@@ -38,12 +38,12 @@ To do so, add one or more node pools by defining the desired number of replicas.
 
 **Steps to create a high-availability cluster via the Numspot Console**:
 1. Sign in to the Numspot Console.
-2. Select the option to create a cluster Kubernetes.
+2. Select the option to create a Kubernetes cluster.
 3. Confirm the creation of the cluster.
 
 ### 2. Managing node pools
 
-A node pool is a group of nodes — [VM](/docs/compute/concept/) (Virtual Machine) or physical machines — within a cluster Kubernetes.
+A node pool is a group of nodes — [VM](/docs/compute/concept/) (Virtual Machine) or physical machines — within a Kubernetes cluster.
 Node pools are used to group nodes with similar configurations (for example, machine type, operating system, etc.).
 
 **Node pool management features**:
@@ -52,19 +52,19 @@ Node pools are used to group nodes with similar configurations (for example, mac
 
 **Steps to add a replicated node pool via the console**:
 1. Sign in to the console.
-2. Select an existing cluster Kubernetes.
+2. Select an existing Kubernetes cluster.
 3. Select the option to add a node pool to the cluster.
 4. Enable the **autoscaling** option to let Kubernetes manage the number of nodes according to the load, or specify the desired number of replicas.
 5. Confirm the creation of the node pool.
 
 ### 3. Retrieving the kubeconfig file
 
-The `kubeconfig` file is used by the `kubectl` command-line tool to interact with a cluster Kubernetes.
+The `kubeconfig` file is used by the `kubectl` command-line tool to interact with a Kubernetes cluster.
 This file contains the information required to authenticate with and communicate with the cluster.
 
 **Steps to retrieve the kubeconfig file via the console**:
 1. Access the console.
-2. Navigate to the section dedicated to the cluster Kubernetes.
+2. Navigate to the section dedicated to the Kubernetes cluster.
 3. Download the `kubeconfig` file from the user interface.
 4. Configure `kubectl` to use this file:
 ```bash

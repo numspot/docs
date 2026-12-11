@@ -49,9 +49,9 @@ Each VPC must contain at least one [VM](/docs/compute/concept/) (Virtual Machine
 
 The VPC and the managed services must belong to the same space. A bridge between a VPC and a managed service whose IP ranges overlap cannot be created.
 
-The managed service must be exposed privately (`visibility: INTERNAL` for a managed [cluster Kubernetes](/docs/managed-services/kubernetes/concepts/)) to communicate with a VPC through a bridge.
+The managed service must be exposed privately (`visibility: INTERNAL` for a managed [Kubernetes cluster](/docs/managed-services/kubernetes/concepts/)) to communicate with a VPC through a bridge.
 
-Traffic is bidirectional between the VPC and the managed services, except for Kubernetes: the containers of the worker nodes of a managed cluster Kubernetes can access the VPC, but a VM of the VPC cannot reach a container of the cluster through the bridge.
+Traffic is bidirectional between the VPC and the managed services, except for Kubernetes: the containers of the worker nodes of a managed Kubernetes cluster can access the VPC, but a VM of the VPC cannot reach a container of the cluster through the bridge.
 
 ## Lifecycle
 
