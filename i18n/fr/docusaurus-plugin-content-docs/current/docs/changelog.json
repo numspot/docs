@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "service": "Kubernetes",
+      "status": "fixed",
+      "date": "2026-12-14",
+      "title": "Exemples de versions Kubernetes mis à jour après la fin de vie de la 1.34",
+      "description": "Après la fin de vie de Kubernetes 1.34, les exemples de versions de la documentation Kubernetes sont alignés sur les versions mineures actuellement supportées : la page de statut d'un cluster affiche désormais la 1.36, l'exemple des versions disponibles liste la 1.35 et la 1.36, l'exemple de liste des clusters utilise la 1.35 et la sortie des nœuds du guide metrics-server montre la v1.36.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "Container Registry",
       "status": "removed",
       "date": "2026-12-12",
