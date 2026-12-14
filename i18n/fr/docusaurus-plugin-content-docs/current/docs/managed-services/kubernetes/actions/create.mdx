@@ -178,7 +178,7 @@ Le choix entre réseau **Privé** et **Public** détermine qui peut accéder à 
         ```json
         {
           "name": "mon-cluster-kubernetes",
-          "version": "1.34",
+          "version": "1.36",
           "cidr": "192.168.0.0/16",
           "visibility": "EXTERNAL",
           "profile": "small"
@@ -191,8 +191,8 @@ Le choix entre réseau **Privé** et **Public** détermine qui peut accéder à 
         {
           "id": "550e8400-e29b-41d4-a716-446655440000",
           "name": "mon-cluster-kubernetes",
-          "version": "1.34",
-          "fullVersion": "1.34.0",
+          "version": "1.36",
+          "fullVersion": "1.36.0",
           "cidr": "192.168.0.0/16",
           "visibility": "EXTERNAL",
           "profile": "small",
@@ -215,7 +215,7 @@ Le choix entre réseau **Privé** et **Public** détermine qui peut accéder à 
         resource "numspot_kubernetes_cluster" "mon_cluster" {
           space_id   = var.space_id
           name       = "mon-cluster"
-          version    = "1.34"
+          version    = "1.36"
           cidr       = "10.0.0.0/16"
 
           node_pool {
@@ -234,7 +234,7 @@ Le choix entre réseau **Privé** et **Public** détermine qui peut accéder à 
         |-----------------|-----------------------------------------------------------------------------|-----------------------------|
         | `space_id`      | ID de l'espace Numspot où créer le cluster.                                | `"sp-123456"`               |
         | `name`          | Nom du cluster (1-63 caractères, lettres minuscules, chiffres, tirets).    | `"mon-cluster-prod"`         |
-        | `version`       | Version de Kubernetes (ex. : `1.34`).                                      | `"1.34"`                    |
+        | `version`       | Version de Kubernetes (ex. : `1.36`).                                      | `"1.36"`                    |
         | cidr          | Plage CIDR pour le cluster (ex. : `10.0.0.0/16`).                          | `"10.0.0.0/16"`             |
         | `node_pool`     | Configuration du groupe de nœuds (type, autoscaling, etc.).               | Voir bloc ci-dessus.        |
 
