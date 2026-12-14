@@ -4,7 +4,7 @@ sidebar_label: Changer la version de Harbor
 sidebar_position: 4
 draft: false
 last_update:
-  date: 2026-12-11
+  date: 2026-12-14
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -56,5 +56,38 @@ Cette action nécessite les permissions **IAM** (Identity and Access Management)
 
     [Voir la spécification complète](/openapi/#tag/registry/PUT/registry/spaces/{spaceId}/registries/{registryId})
 
+</TabItem>
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    Pour mettre à jour un Container Registry avec Terraform, modifiez l'attribut `version` de la ressource `numspot_registry` puis appliquez la modification, par exemple de `2.13` vers `2.14` :
+
+    ```hcl
+    resource "numspot_registry" "registry" {
+      name       = "terraform-registry"
+      version    = "2.14" # mise à jour en place (valeur précédente : "2.13")
+      visibility = "EXTERNAL"
+    }
+    ```
+
+    Seul l'attribut `version` peut être mis à jour en place.
+
+    :::warning
+    Les attributs `name` et `visibility` sont immuables : les modifier amène Terraform à **détruire et recréer** le registre. Les images et artefacts stockés dans le registre sont perdus.
+
+    Assurez-vous de disposer de la permission IAM requise : `registry.instance.update`. Consultez la [documentation Terraform Numspot](https://registry.terraform.io/providers/numspot/numspot/latest/docs/resources/registry) pour plus de détails.
+    :::
+
+    **Étapes suivantes**
+
+    1. **Initialiser Terraform** :
+       ```bash
+       terraform init
+       ```
+    2. **Appliquer la configuration** :
+       ```bash
+       terraform apply
+       ```
 </TabItem>
 </Tabs>

@@ -3,6 +3,8 @@ title: Supprimer une registry Harbor
 sidebar_label: Supprimer une instance Harbor
 sidebar_position: 9
 draft: false
+last_update:
+  date: 2026-12-14
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -41,5 +43,21 @@ Cette action nécessite les permissions **IAM** (Identity and Access Management)
 
     [Voir la spécification complète](/openapi/#tag/registry/DELETE/registry/spaces/{spaceId}/registries/{registryId})
 
+</TabItem>
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    Pour supprimer un Container Registry avec Terraform, retirez le bloc de ressource `numspot_registry` de votre configuration, ou utilisez `terraform destroy`, puis appliquez la modification :
+
+    ```bash
+    terraform destroy
+    ```
+
+    :::warning
+    La suppression d'un registre est irréversible : toutes les images, charts Helm et artefacts stockés sont définitivement perdus.
+
+    Assurez-vous de disposer de la permission IAM requise : `registry.instance.delete`. Consultez la [documentation Terraform Numspot](https://registry.terraform.io/providers/numspot/numspot/latest/docs/resources/registry) pour plus de détails.
+    :::
 </TabItem>
 </Tabs>

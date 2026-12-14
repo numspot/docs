@@ -4,7 +4,7 @@ sidebar_label: List registries
 sidebar_position: 3.5
 draft: false
 last_update:
-  date: 2026-09-30
+  date: 2026-12-14
 ---
 
 import Tabs from '@theme/Tabs';
@@ -58,5 +58,41 @@ This action requires the following **IAM** (Identity and Access Management) perm
     ```
 
     [View the full specification](/openapi/#tag/registry/GET/registry/spaces/{spaceId}/registries)
+</TabItem>
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    To list the registries of your space with Terraform, use the `numspot_registries` data source (available since provider version 1.11.0):
+
+    ```hcl
+    data "numspot_registries" "registries" {
+    }
+
+    output "registry_names" {
+      value = [for registry in data.numspot_registries.registries.items : registry.name]
+    }
+    ```
+
+    Each item of `items` exposes the registry `id`, `name`, `version`, `visibility`, `host` and `status`.
+
+    **Next steps**
+
+    1. **Initialize Terraform**:
+       ```bash
+       terraform init
+       ```
+    2. **Retrieve the list**:
+       ```bash
+       terraform apply
+       ```
+
+    :::tip
+    Make sure you have the required IAM permission:
+
+    - `registry.instance.get`
+
+    See the [Numspot Terraform documentation](https://registry.terraform.io/providers/numspot/numspot/latest/docs/data-sources/registries) for more details.
+    :::
 </TabItem>
 </Tabs>
