@@ -3,6 +3,8 @@ title: "Kubernetes - Concepts"
 sidebar_label: "Concepts"
 sidebar_position: 1
 draft: false
+last_update:
+  date: 2026-12-14
 ---
 
 import ActionsSummary from '@site/src/components/ActionsSummary';
@@ -79,6 +81,8 @@ GPU are used in Kubernetes to accelerate compute-intensive workloads, such as ma
 1. Create a node pool with GPU nodes: select machine types equipped with GPU when creating the node pool.
 2. Deploy applications using GPU: use specific resource requests in the Kubernetes manifests to request GPU.
 3. Check the availability of GPU: use `kubectl` to verify that the GPU are available and used correctly.
+
+For a detailed walkthrough, see the guide [Use GPUs on a Kubernetes cluster](/docs/managed-services/kubernetes/guides/use-gpu/).
 
 ## Use cases
 

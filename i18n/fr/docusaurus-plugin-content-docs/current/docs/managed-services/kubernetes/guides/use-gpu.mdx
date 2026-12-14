@@ -1,0 +1,87 @@
+---
+title: Utiliser les GPU sur un cluster Kubernetes
+description: Demander et utiliser des GPU (Graphics Processing Unit) dans un cluster Kubernetes managé Numspot
+sidebar_position: 6
+draft: false
+last_update:
+  date: 2026-12-14
+---
+
+# Utiliser les GPU sur un cluster Kubernetes
+
+Ce guide décrit l'exécution de charges de travail nécessitant une accélération [GPU (Graphics Processing Unit)](/docs/compute/gpu/concept/), comme l'entraînement de modèles de machine learning ou l'inférence, sur un [cluster Kubernetes Numspot](/docs/managed-services/kubernetes/concepts/).
+
+## Prérequis
+
+:::info
+- [Disposer d'un cluster Kubernetes Numspot opérationnel ↗](/docs/managed-services/kubernetes/concepts/)
+- [Télécharger le fichier kubeconfig ↗](/docs/managed-services/kubernetes/actions/kubeconfig/)
+- `kubectl` installé et configuré
+:::
+
+## Étape 1 : créer un node pool GPU
+
+Créez un node pool avec un type de nœud GPU. Les types de nœuds GPU apparaissent dans la liste des types de nœuds lors de la création du node pool, de la même manière que les autres types de nœuds.
+
+Suivez la procédure [Ajouter un node pool à un cluster Kubernetes ↗](/docs/managed-services/kubernetes/actions/nodepools-add/) et sélectionnez un type de nœud GPU.
+
+Les modèles de GPU disponibles sur la plateforme — VRAM (Video Random Access Memory) et régions — sont décrits dans la [documentation GPU](/docs/compute/gpu/concept/).
+
+## Étape 2 : demander des GPU dans le manifeste de la charge de travail
+
+Numspot déploie et gère le NVIDIA GPU Operator sur le cluster. Dès qu'un node pool GPU est opérationnel, le pilote NVIDIA et le device plugin sont exécutés sur ses nœuds : les GPU sont exposés à l'ordonnanceur Kubernetes sous la forme de la ressource `nvidia.com/gpu`, sans installation manuelle.
+
+Un conteneur demande des GPU avec une limite de ressources dans son manifeste :
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cuda-vectoradd
+spec:
+  restartPolicy: OnFailure
+  containers:
+    - name: cuda-vectoradd
+      image: nvidia/cuda:12.4.1-base-ubuntu22.04
+      command: ["nvidia-smi"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1
+```
+
+Les règles suivantes s'appliquent :
+
+- le nombre de GPU est un **nombre entier** : chaque GPU demandé est alloué de manière exclusive au conteneur, même s'il n'utilise qu'une fraction de sa capacité ;
+- `limits` est obligatoire ; si vous déclarez également `requests`, sa valeur doit être égale à `limits`.
+
+Le même mécanisme s'applique à toutes les charges de travail Kubernetes acceptant des limites de ressources : `Deployment`, `StatefulSet`, `Job`, ou aux frameworks tiers tels que KubeRay.
+
+Sur les clusters ne pouvant pas accéder aux registres d'images publics, importez d'abord l'image : consultez le guide [Récupérer des images dans un cluster Kubernetes](/docs/managed-services/registry/guides/pull-images-into-kubernetes/).
+
+## Étape 3 : vérifier l'allocation des GPU
+
+Vérifiez que les GPU sont allouables sur les nœuds du node pool GPU :
+
+```bash
+kubectl describe nodes | grep -A 5 "nvidia.com/gpu"
+```
+
+Un nœud GPU affiche une valeur `Allocatable` d'au moins 1. Un nœud GPU qui n'affiche aucune entrée `nvidia.com/gpu` signifie que le pilote ou le device plugin n'est pas encore opérationnel sur ce nœud.
+
+Vérifiez ensuite que la charge de travail s'exécute et accède au GPU :
+
+```bash
+kubectl logs cuda-vectoradd
+```
+
+La commande `nvidia-smi` doit afficher la version du pilote et le modèle de GPU du nœud.
+
+## Dépannage
+
+Si le pod reste à l'état `Pending`, inspectez ses événements d'ordonnancement :
+
+```bash
+kubectl describe pod cuda-vectoradd
+```
+
+L'événement `FailedScheduling ... Insufficient nvidia.com/gpu` signifie qu'aucun nœud ne dispose d'assez de GPU allouables. Vérifiez la valeur allocatable des nœuds avec la commande précédente. Si les nœuds GPU portent des taints, ajoutez les tolerations correspondantes à la spécification du pod.
