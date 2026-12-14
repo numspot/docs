@@ -2,6 +2,16 @@
   "entries": [
     {
       "service": "Container Registry",
+      "status": "removed",
+      "date": "2026-12-12",
+      "title": "Push large images guide merged into the push images guide",
+      "description": "The Push large images page (pushing-large-images) is removed and its best practices move into the push images guide as a dedicated section: multi-stage builds and BuildKit to split layers, .dockerignore to exclude build artifacts, and default gzip compression. The push images guide already documented streaming clients and the unexpected EOF troubleshooting, so the dedicated page only duplicated them; existing links to the old page now redirect to the push images guide.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
+      "service": "Container Registry",
       "status": "added",
       "date": "2026-12-11",
       "title": "Pull images into a Kubernetes cluster: step-by-step guide",

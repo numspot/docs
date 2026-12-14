@@ -1,11 +1,11 @@
 ---
 title: Push images to your registry - Container Registry
-description: "Step-by-step guide to authenticate and push container images to the Numspot Container Registry: registry URL format, administrator password retrieval, docker login, image tag format, push and pull verification, and troubleshooting."
+description: "Step-by-step guide to authenticate and push container images to the Numspot Container Registry: registry URL format, administrator password retrieval, docker login, image tag format, push and pull verification, blob upload modes, best practices for large images, and troubleshooting."
 sidebar_label: Push images
 sidebar_position: 9.5
 draft: false
 last_update:
-  date: 2026-12-12
+  date: 2026-12-13
 ---
 
 # Push images to your registry
@@ -16,7 +16,7 @@ This guide walks you through your first image push to the Container Registry: wh
 
 - A Container Registry instance in `running` state in your space (see [Container Registry concepts](/docs/managed-services/registry/concepts/)).
 - The registry.instance.get IAM permission to retrieve the registry endpoint and administrator password.
-- Docker installed locally (Podman, Buildah, skopeo and BuildKit work the same way — see the [push best practices](/docs/managed-services/registry/guides/pushing-large-images/)).
+- Docker installed locally (Podman, Buildah, skopeo and BuildKit work the same way — see [best practices for large images](#best-practices-for-large-images)).
 
 ## Registry endpoint URL
 
@@ -113,7 +113,15 @@ The Container Registry speaks the OCI distribution protocol and accepts both sta
 - **Chunked upload** — the client sends the blob as a series of `PATCH` requests (`Content-Range` header), then finalizes with a `PUT` carrying the digest. Each chunk is acknowledged independently, so the blob travels as several short requests instead of one long-lived request.
 - **Monolithic upload** — the client sends the whole blob in a single `PUT` request with the digest. Simple, but a large blob makes one long request that has to survive the whole transfer.
 
-Docker, Podman, BuildKit, Buildah and skopeo can stream or chunk blob uploads — no special configuration is required. Keep layers small to make pushes faster and more resilient (see [Push large images](/docs/managed-services/registry/guides/pushing-large-images/) and [Container Registry limits](/docs/managed-services/registry/guides/limits/)).
+Docker, Podman, BuildKit, Buildah and skopeo can stream or chunk blob uploads — no special configuration is required. Avoid raw single-PUT uploads of entire blobs — a single request is exposed to the full proxy timeout, whereas standard clients stream or chunk blob uploads automatically. Keep layers small to make pushes faster and more resilient (see [Container Registry limits](/docs/managed-services/registry/guides/limits/)).
+
+## Best practices for large images
+
+For large images, these habits keep pushes fast and reliable:
+
+- **Split layers** — use multi-stage builds and BuildKit so each layer stays small.
+- **Exclude build artifacts** — add a `.dockerignore` to avoid copying caches and temporary files into layers.
+- **Keep default compression** — gzip layer compression reduces transfer size.
 
 ## Troubleshooting
 

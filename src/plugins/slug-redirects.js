@@ -61,6 +61,12 @@ const DELETED_PAGES = [
   // the docs home carries `slug: /`, so /en/ was the English homepage and
   // now answers at /.
   ["en", ""],
+  // Registry "Push large images" guide removed: its best practices moved
+  // into the push images guide as a dedicated section.
+  [
+    "docs/managed-services/registry/guides/pushing-large-images",
+    "docs/managed-services/registry/guides/push-images",
+  ],
 ];
 
 /**

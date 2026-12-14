@@ -2,6 +2,16 @@
   "entries": [
     {
       "service": "Container Registry",
+      "status": "removed",
+      "date": "2026-12-12",
+      "title": "Guide « Pousser des images volumineuses » fusionné dans le guide de push d'images",
+      "description": "La page « Pousser des images volumineuses » (pushing-large-images) est supprimée et ses bonnes pratiques rejoignent le guide de push d'images dans une section dédiée : builds multi-étapes et BuildKit pour fractionner les couches, .dockerignore pour exclure les artefacts de build et compression gzip par défaut. Le guide de push documentait déjà les clients en flux continu et le dépannage de l'erreur unexpected EOF : la page dédiée ne faisait que les dupliquer. Les liens existants vers l'ancienne page redirigent désormais vers le guide de push d'images.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
+      "service": "Container Registry",
       "status": "added",
       "date": "2026-12-11",
       "title": "Récupérer des images dans un cluster Kubernetes : guide pas à pas",

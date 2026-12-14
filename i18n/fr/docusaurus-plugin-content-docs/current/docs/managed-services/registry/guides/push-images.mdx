@@ -1,11 +1,11 @@
 ---
 title: Pousser des images vers votre registre - Container Registry
-description: "Guide pas à pas pour s'authentifier et pousser des images de conteneurs vers le Container Registry Numspot : format de l'URL du registre, récupération du mot de passe administrateur, docker login, format du tag d'image, vérification du push et du pull et dépannage."
+description: "Guide pas à pas pour s'authentifier et pousser des images de conteneurs vers le Container Registry Numspot : format de l'URL du registre, récupération du mot de passe administrateur, docker login, format du tag d'image, vérification du push et du pull, modes d'envoi des blobs, bonnes pratiques pour les images volumineuses et dépannage."
 sidebar_label: Pousser des images
 sidebar_position: 9.5
 draft: false
 last_update:
-  date: 2026-12-12
+  date: 2026-12-13
 ---
 
 # Pousser des images vers votre registre
@@ -16,7 +16,7 @@ Ce guide vous accompagne pour votre premier push d'image vers le Container Regis
 
 - Une instance de Container Registry à l'état `running` dans votre espace (voir [Concepts du Container Registry](/docs/managed-services/registry/concepts/)).
 - La permission IAM registry.instance.get pour récupérer l'endpoint du registre et le mot de passe administrateur.
-- Docker installé localement (Podman, Buildah, skopeo et BuildKit fonctionnent de la même manière — voir les [bonnes pratiques de push](/docs/managed-services/registry/guides/pushing-large-images/)).
+- Docker installé localement (Podman, Buildah, skopeo et BuildKit fonctionnent de la même manière — voir les [bonnes pratiques pour les images volumineuses](#bonnes-pratiques-pour-les-images-volumineuses)).
 
 ## URL du point d'accès au registre
 
@@ -113,7 +113,15 @@ Le Container Registry implémente le protocole de distribution OCI et accepte le
 - **Envoi par morceaux (chunked)** — le client envoie le blob en une série de requêtes `PATCH` (en-tête `Content-Range`), puis finalise avec un `PUT` portant le digest. Chaque morceau est acquitté indépendamment : le blob voyage en plusieurs requêtes courtes plutôt qu'en une seule requête longue.
 - **Envoi monolithique** — le client envoie le blob entier en une seule requête `PUT` avec le digest. Simple, mais un gros blob forme une unique requête longue qui doit survivre à tout le transfert.
 
-Docker, Podman, BuildKit, Buildah et skopeo peuvent envoyer les blobs en flux continu ou par morceaux — aucune configuration particulière n'est nécessaire. Gardez des couches petites pour des pushs plus rapides et plus résilients (voir [Pousser des images volumineuses](/docs/managed-services/registry/guides/pushing-large-images/) et [Limites du Container Registry](/docs/managed-services/registry/guides/limits/)).
+Docker, Podman, BuildKit, Buildah et skopeo peuvent envoyer les blobs en flux continu ou par morceaux — aucune configuration particulière n'est nécessaire. Évitez les envois bruts d'un blob entier en un seul PUT — une requête unique est exposée au timeout complet du proxy, alors que les clients standard envoient les blobs en flux continu ou par morceaux automatiquement. Gardez des couches petites pour des pushs plus rapides et plus résilients (voir [Limites du Container Registry](/docs/managed-services/registry/guides/limits/)).
+
+## Bonnes pratiques pour les images volumineuses
+
+Pour les images volumineuses, quelques habitudes rendent les pushs plus rapides et plus fiables :
+
+- **Fractionner les couches** — utilisez des builds multi-étapes et BuildKit pour que chaque couche reste petite.
+- **Exclure les artefacts de build** — ajoutez un `.dockerignore` pour éviter de copier les caches et fichiers temporaires dans les couches.
+- **Conserver la compression par défaut** — la compression gzip des couches réduit la taille transférée.
 
 ## Dépannage
 
