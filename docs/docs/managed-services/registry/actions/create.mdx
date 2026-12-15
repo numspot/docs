@@ -4,7 +4,7 @@ sidebar_label: Create a Container Registry instance
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-10-23
+  date: 2026-12-14
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -77,6 +77,49 @@ This action requires the following IAM (Identity and Access Management) permissi
         [See the full specification](/openapi/#tag/registry/POST/registry/spaces/{spaceId}/registries)
 
     </TabItem>
-    
+    <TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+        To create a Container Registry with Terraform, use the following resource block (available since provider version 1.11.0):
+
+        ```hcl
+        resource "numspot_registry" "registry" {
+          name       = "terraform-registry"
+          version    = "2.14"
+          visibility = "EXTERNAL"
+        }
+        ```
+
+        **Key parameters**
+
+        | Parameter    | Description                                                                                                                     | Example                |
+        | ------------ | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+        | `name`       | Registry name, between 3 and 63 characters; letters, digits, hyphens and underscores (lowercase recommended). Immutable after creation. | `"terraform-registry"` |
+        | `version`    | Harbor version of the registry, for example `2.14`. Available versions are listed in [Container Registry versions](/docs/managed-services/registry/actions/versions/). | `"2.14"`               |
+        | `visibility` | `EXTERNAL` (public host) or `INTERNAL` (private, reachable only from inside the space). Immutable after creation.               | `"EXTERNAL"`           |
+
+        The Docker endpoint is exposed through the `host` attribute. The connection to Harbor is made with the default `admin` user, whose password is available through the `admin_password` attribute (sensitive).
+
+        **Next steps**
+
+        1. **Initialize Terraform**:
+           ```bash
+           terraform init
+           ```
+        2. **Apply the configuration**:
+           ```bash
+           terraform apply
+           ```
+
+        :::tip
+        Make sure you have the required IAM permission:
+
+        - `registry.instance.create`
+
+        See the [Numspot Terraform documentation](https://registry.terraform.io/providers/numspot/numspot/latest/docs/resources/registry) for more details.
+        :::
+    </TabItem>
+
     {/* </TabItem> */}
 </Tabs>
