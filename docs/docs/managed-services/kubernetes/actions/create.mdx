@@ -182,7 +182,7 @@ The choice between a **Private** and a **Public** network determines who can acc
         ```json
         {
           "name": "my-cluster-kubernetes",
-          "version": "1.34",
+          "version": "1.36",
           "cidr": "192.168.0.0/16",
           "visibility": "EXTERNAL",
           "profile": "small"
@@ -195,8 +195,8 @@ The choice between a **Private** and a **Public** network determines who can acc
         {
           "id": "550e8400-e29b-41d4-a716-446655440000",
           "name": "my-cluster-kubernetes",
-          "version": "1.34",
-          "fullVersion": "1.34.0",
+          "version": "1.36",
+          "fullVersion": "1.36.0",
           "cidr": "192.168.0.0/16",
           "visibility": "EXTERNAL",
           "profile": "small",
@@ -220,7 +220,7 @@ The choice between a **Private** and a **Public** network determines who can acc
         resource "numspot_kubernetes_cluster" "mon_cluster" {
           space_id   = var.space_id
           name       = "my-cluster"
-          version    = "1.34"
+          version    = "1.36"
           cidr       = "10.0.0.0/16"
 
           node_pool {
@@ -239,7 +239,7 @@ The choice between a **Private** and a **Public** network determines who can acc
         |-----------------|-----------------------------------------------------------------------------|-----------------------------|
         | `space_id`      | ID of the Numspot space where the cluster is created.                      | `"sp-123456"`               |
         | `name`          | Cluster name (1-63 characters, lowercase letters, numbers, hyphens).        | `"my-cluster-prod"`         |
-        | `version`       | Kubernetes version (e.g. `1.34`).                                          | `"1.34"`                    |
+        | `version`       | Kubernetes version (e.g. `1.36`).                                          | `"1.36"`                    |
         | cidr          | CIDR range for the cluster (e.g. `10.0.0.0/16`).                           | `"10.0.0.0/16"`             |
         | `node_pool`     | Node pool configuration (type, autoscaling, etc.).                        | See the block above.        |
 

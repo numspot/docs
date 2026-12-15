@@ -3,7 +3,7 @@ title: Versions and lifecycle - Managed Kubernetes
 sidebar_label: Versions and lifecycle
 sidebar_position: 5
 last_update:
-  date: 2026-12-11
+  date: 2026-12-14
 draft: false
 ---
 
@@ -17,7 +17,6 @@ The following minor versions are supported:
 
 - **Kubernetes 1.36**
 - **Kubernetes 1.35**
-- **Kubernetes 1.34**
 
 This scope covers the stable versions actively maintained by the Kubernetes community, with continuous monitoring of security bulletins.
 
@@ -33,7 +32,7 @@ The images used for the Kubernetes clusters include:
 - active monitoring of critical and high vulnerabilities;
 - a hardened system image following the ANSSI recommendations.
 
-Patch updates are applied automatically by Numspot and require no action from the customer. They concern only patch versions (for example, `1.34.0` to `1.34.1`), without any change to data compatibility.
+Patch updates are applied automatically by Numspot and require no action from the customer. They concern only patch versions (for example, `1.35.0` to `1.35.1`), without any change to data compatibility.
 
 :::info
 To obtain information about the applied versions or recent fixes, contact Numspot support.
@@ -47,7 +46,6 @@ To obtain information about the applied versions or recent fixes, contact Numspo
 |---------|----------------|-------------------------------|----------------------------------|
 | **1.36** | Active | June 2027 | June 2027 |
 | **1.35** | Active | February 2027 | February 2027 |
-| **1.34** | Active | February 2027 | February 2027 |
 
 The support status is aligned with the dates announced by the Kubernetes project. Numspot follows the Kubernetes policy regarding the support of minor versions.
 
@@ -57,7 +55,7 @@ Numspot notifies its customers **several months before the end of support** of a
 
 ## Minor updates
 
-Minor updates (for example, from Kubernetes 1.33 to Kubernetes 1.34) require the update of the cluster. Numspot recommends testing the compatibility of your applications before performing a minor update.
+Minor updates (for example, from Kubernetes 1.34 to Kubernetes 1.35) require the update of the cluster. Numspot recommends testing the compatibility of your applications before performing a minor update.
 
 :::warning
 Numspot cannot guarantee backward compatibility between minor versions. It is the customer's responsibility to verify that their applications are compatible with the new version before any migration.
