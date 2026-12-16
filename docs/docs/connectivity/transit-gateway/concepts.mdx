@@ -1,0 +1,67 @@
+---
+title: "Transit Gateway - Concepts"
+sidebar_label: "Concepts"
+sidebar_position: 1
+draft: false
+last_update:
+  date: 2026-12-15
+---
+
+# About Transit Gateway
+
+A Transit Gateway lets you establish a secure and redundant interconnection between your datacenter and your space. The traffic travels through encrypted tunnels (IPsec or GRE) in which routes are exchanged dynamically with BGP. IP addresses remain real end to end: the Transit Gateway does not perform any NAT.
+
+:::info
+Transit Gateway is set up with the assistance of Numspot support. Contact Numspot support to request the setup of a Transit Gateway.
+:::
+
+:::note
+The service limits (quotas, MTU) and the available actions (API/CLI) of the Transit Gateway will be documented before publication.
+:::
+
+![Transit Gateway architecture](/img/console/connectivity/transitgateway/sch-General-TransitGateway.png)
+
+## Building blocks
+
+A Transit Gateway relies on four components:
+
+- **Tunnels**: each NumSpot gateway terminates one tunnel coming from your datacenter. Depending on the connection option, the tunnel is IPsec (encrypted) or GRE.
+- **BGP**: the routing protocol that runs inside each tunnel. Your subnets and the subnets of your space are exchanged dynamically, so no static route has to be maintained on your side.
+- **Gateways**: two gateways managed by NumSpot, deployed in two Availability Zones. One is active, the other is a warm standby, and both remain connected at all times.
+- **Advertised subnets**: the prefixes announced over BGP. They define which subnets of your datacenter and of your space can reach each other.
+
+## Connection options
+
+Two options are available to connect your datacenter to your space:
+
+|                          | IPsec over the Internet                                  | DirectLink                                            |
+| ------------------------ | -------------------------------------------------------- | ----------------------------------------------------- |
+| **Path**                 | Public Internet                                          | Two dedicated private circuits, in two AZs            |
+| **Tunnel**               | IPsec                                                    | GRE or IPsec                                          |
+| **Encryption**           | IPsec                                                    | With GRE, encryption depends on your tunnel settings  |
+| **Endpoints**            | One public IP per NumSpot gateway                        | One private interconnection per AZ                    |
+| **Addressing**           | Your existing Internet access                            | A private /28 minimum per gateway                     |
+
+With IPsec over the Internet, each tunnel connects a NumSpot gateway to a distinct datacenter or router of yours. With DirectLink, the link peering is established first, then BGP runs inside the tunnel.
+
+## Redundancy
+
+Both gateways are always connected, which provides automatic failover:
+
+- **Planned switchover** (for example during maintenance): about **0.5 s** of interruption.
+- **Failure of the active tunnel or of its BGP session**: traffic from your datacenter to your space recovers in about **10 s**, and traffic originating in the space in about **1 min**.
+- **Failure of the standby gateway**: no impact.
+- **Failure of both gateways**: the interconnection is unavailable, but your space keeps operating.
+
+Failover is automatic and includes anti-flapping protection, so an unstable path cannot cause repeated switchover loops.
+
+## Shared responsibilities
+
+| NumSpot                                       | You                                            |
+| --------------------------------------------- | ---------------------------------------------- |
+| Transit Gateways in two AZs and their redundancy | The VPN gateway in your datacenter            |
+| Tunnel termination and encryption keys        | The tunnel type and the cryptographic parameters |
+| Route programming                             | The two BGP AS numbers                         |
+| Automatic failover                            | The prefixes to advertise and to accept        |
+| Monitoring                                    | The PSK and the optional BGP authentication keys |
+|                                               | An internal /30 per tunnel                     |
