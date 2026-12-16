@@ -4,7 +4,7 @@ sidebar_label: Get the details of a node pool of a Kubernetes cluster
 sidebar_position: 7
 draft: false
 last_update:
-  date: 2026-12-10
+  date: 2026-12-16
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -43,7 +43,8 @@ This action requires the following IAM (Identity and Access Management) permissi
     - **Availability Zone**: zone in which the node pool is deployed;
     - **Node type**: profile of the nodes of the node pool;
     - **System volume**: type and size of the system volume;
-    - **Number of nodes**: number of active nodes in the node pool.
+    - **Number of nodes**: number of active nodes in the node pool;
+    - **Taints**: taints applied to every node of the node pool, which reject pods that do not carry the matching toleration (see [GPU](/docs/compute/gpu/concept) — [Reserve GPU node pools with taints](/docs/managed-services/kubernetes/guides/gpu-node-pools/)).
 </TabItem>
 
 <TabItem value="api" label="API">
@@ -61,6 +62,7 @@ This action requires the following IAM (Identity and Access Management) permissi
       "availabilityZone": "eu-west-2a",
       "nodeProfile": "medium",
       "replicas": 3,
+      "replicasAvailable": 3,
       "rootDisk": {
         "size": 50,
         "iops": 3000,

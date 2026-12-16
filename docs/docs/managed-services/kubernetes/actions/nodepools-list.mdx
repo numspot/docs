@@ -4,7 +4,7 @@ sidebar_label: List the node pools of a Kubernetes cluster
 sidebar_position: 5
 draft: false
 last_update:
-  date: 2026-12-10
+  date: 2026-12-16
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -40,6 +40,7 @@ This action requires the following IAM (Identity and Access Management) permissi
    - Node type
    - System volume
    - Number of nodes
+   - Taints
 
 The status of a node pool can take the following values:
 
@@ -68,6 +69,7 @@ The status of a node pool can take the following values:
           "availabilityZone": "eu-west-2a",
           "nodeProfile": "medium",
           "replicas": 3,
+          "replicasAvailable": 3,
           "rootDisk": {
             "size": 50,
             "iops": 3000,

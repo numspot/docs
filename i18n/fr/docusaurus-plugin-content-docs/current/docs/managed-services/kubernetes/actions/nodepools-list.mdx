@@ -3,6 +3,8 @@ title: Lister les groupes de nœuds d'un cluster Kubernetes - Kubernetes managé
 sidebar_label: Lister les groupes de nœuds d'un cluster Kubernetes
 sidebar_position: 5
 draft: false
+last_update:
+  date: 2026-12-16
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -39,6 +41,7 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
    - Type de nodes
    - Volume système
    - Nombre de nodes
+   - Taints
 
    ![Liste des node pools](/img/console/managed-services/kubernetes/fr-kubernetes-nodepools-list.png)
 
@@ -69,11 +72,19 @@ Le statut d'un groupe de nœuds peut prendre les valeurs suivantes :
           "availabilityZone": "eu-west-2a",
           "nodeProfile": "medium",
           "replicas": 3,
+          "replicasAvailable": 3,
           "rootDisk": {
             "size": 50,
             "iops": 3000,
             "type": "enterprise"
           },
+          "taints": [
+            {
+              "key": "nvidia.com/gpu",
+              "value": "",
+              "effect": "NoSchedule"
+            }
+          ],
           "status": {
             "state": "RUNNING",
             "message": "NodePool is healthy"

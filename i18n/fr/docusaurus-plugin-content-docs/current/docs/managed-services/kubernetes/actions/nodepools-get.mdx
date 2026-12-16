@@ -3,6 +3,8 @@ title: Obtenir les détails d'un groupe de nœuds d'un cluster Kubernetes - Kube
 sidebar_label: Obtenir les détails d'un groupe de nœuds d'un cluster Kubernetes
 sidebar_position: 7
 draft: false
+last_update:
+  date: 2026-12-16
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -41,7 +43,8 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
     - **Zone de disponibilité** : zone dans laquelle le groupe de nœuds est déployé ;
     - **Type de nodes** : profil des nodes du groupe de nœuds ;
     - **Volume système** : type et taille du volume système ;
-    - **Nombre de nodes** : nombre de nodes actifs dans le groupe de nœuds.
+    - **Nombre de nodes** : nombre de nodes actifs dans le groupe de nœuds ;
+    - **Taints** : taints appliqués à chaque node du node pool, qui rejettent les pods ne portant pas la toleration correspondante (voir [GPU](/docs/compute/gpu/concept) — [Réserver des node pools GPU avec des taints](/docs/managed-services/kubernetes/guides/gpu-node-pools/)).
 </TabItem>
 
 <TabItem value="api" label="API">
@@ -59,11 +62,19 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
       "availabilityZone": "eu-west-2a",
       "nodeProfile": "medium",
       "replicas": 3,
+      "replicasAvailable": 3,
       "rootDisk": {
         "size": 50,
         "iops": 3000,
         "type": "enterprise"
       },
+      "taints": [
+        {
+          "key": "nvidia.com/gpu",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
       "status": {
         "state": "RUNNING",
         "message": "NodePool is healthy"

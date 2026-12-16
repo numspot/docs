@@ -4,7 +4,7 @@ sidebar_label: Add a node pool to a Kubernetes cluster
 sidebar_position: 6
 draft: false
 last_update:
-  date: 2026-12-10
+  date: 2026-12-16
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -84,6 +84,12 @@ This action requires the following IAM (Identity and Access Management) permissi
 
     ![Kubernetes node pool number of nodes without autoscaling](/img/console/managed-services/kubernetes/en-input-create-nodepool-nodes.png)
 
+    **Taints**
+
+    ![Kubernetes node pool taints](/img/console/managed-services/kubernetes/en-input-create-nodepool-taints.png)
+
+    As soon as you select a [GPU](/docs/compute/gpu/concept) node type, the Console enables **Configure taints** and pre-fills the taint `nvidia.com/gpu:NoSchedule`. You can add other taints next to it; each taint is a key, an optional value and an effect (`NoSchedule` or `PreferNoSchedule`). See [Reserve GPU node pools with taints](/docs/managed-services/kubernetes/guides/gpu-node-pools/) for when to use them.
+
     **Node pool creation**
 
     To finalize the creation of the node pool, click the **Create** button.
@@ -103,7 +109,7 @@ This action requires the following IAM (Identity and Access Management) permissi
     {
       "name": "worker-nodepool-new",
       "availabilityZone": "eu-west-2a",
-      "nodeProfile": "large",
+      "nodeProfile": "gpu-medium",
       "replicas": 3,
       "autoscaling": {
         "min": 2,
@@ -131,8 +137,9 @@ This action requires the following IAM (Identity and Access Management) permissi
       "id": "nodepool-003-e29b-41d4-a716",
       "name": "worker-nodepool-new",
       "availabilityZone": "eu-west-2a",
-      "nodeProfile": "large",
+      "nodeProfile": "gpu-medium",
       "replicas": 3,
+      "replicasAvailable": 3,
       "rootDisk": {
         "size": 100,
         "iops": 5000,

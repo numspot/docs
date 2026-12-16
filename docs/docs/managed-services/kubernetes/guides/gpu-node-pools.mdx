@@ -5,7 +5,7 @@ sidebar_position: 11
 draft: false
 description: Reserve GPU node pools for AI workloads with node pool taints and pod tolerations on Managed Kubernetes.
 last_update:
-  date: 2026-12-10
+  date: 2026-12-16
 ---
 
 import Tabs from '@theme/Tabs';
@@ -15,37 +15,37 @@ import TabItem from '@theme/TabItem';
 
 ## Introduction
 
-A [Kubernetes cluster](/docs/managed-services/kubernetes/concepts/) can include node pools dedicated to [GPU](/docs/compute/gpu/concept/) nodes. By default, Kubernetes schedules any pod onto any node with enough free resources: a non-AI pod can consume GPU capacity that it does not use.
+A [Kubernetes cluster](/docs/managed-services/kubernetes/concepts/) can include node pools of [GPU](/docs/compute/gpu/concept/) nodes. By default, Kubernetes schedules a pod on any node with enough free resources, so a pod that doesn't need a GPU can take up a GPU node.
 
-A taint repels pods: a node pool carrying a taint accepts only pods that tolerate it. Taints and tolerations work together to keep pods off inappropriate nodes. This guide explains the rules that apply to taints and how to reserve a GPU node pool for your AI workloads.
+Taints and tolerations control which pods can run on a node pool. Only a pod that tolerates the taint can run on a tainted pool. This guide covers the taint rules, then reserves a GPU node pool for AI workloads.
 
 ## What you need to know
 
 ### Taints are set when the node pool is created
 
-You set taints at node pool creation, through the Numspot API, the Console or the Terraform provider. Every node of the pool inherits the taints of the pool. This applies to nodes created later too, whether by a scale-up or by the replacement of a failed node.
-
-If a taint is removed from a node directly, the platform re-applies the taints of the node pool.
+Taints are set when the node pool is created, through the Numspot API, the Console or the Terraform provider. Every node in the pool gets its taints, including nodes added later by a scale-up or by the replacement of a failed node. If a taint is removed from a node, the platform applies it again.
 
 ### Tainted pools accept only tolerant pods
 
-A node pool with the taint `nvidia.com/gpu:NoSchedule` rejects every pod that does not tolerate it: a pod tolerates the taint when it carries a toleration with the key `nvidia.com/gpu` and the effect `NoSchedule`. These pods stay in the `Pending` state.
+A node pool with the taint `nvidia.com/gpu:NoSchedule` accepts only pods with a toleration for the key `nvidia.com/gpu` and the effect `NoSchedule`. Kubernetes schedules other pods on untainted nodes. If no untainted node has room, they stay in the `Pending` state.
 
 :::warning
-A pod in `Pending` because of a missing toleration is never scheduled, even if the cluster has free GPU nodes. Check the tolerations of the pod before adding nodes.
+A pod that lacks the toleration doesn't run on the tainted pool, even when its GPU nodes are free. Check the pod's tolerations before adding nodes.
 
-Reserved nodes are billed at full price even when no workload runs on them. A tainted node pool keeps GPU capacity available; it does not reduce the cost.
+Reserved nodes are billed in full, whether workloads run on them or not. A taint keeps GPU capacity available but does not reduce cost.
 :::
 
 ### Taint enforcement rules
 
-- **At most 4 taints** per node pool;
-- **Effect**: must be `NoSchedule` or `PreferNoSchedule`;
-- **Key**: an optional DNS prefix (at most 253 characters) followed by a name (at most 63 characters). Prefixes `kubernetes.io` and `k8s.io` are reserved;
-- **Value**: at most 63 characters;
-- **Uniqueness**: the key and effect pair must be unique within a node pool.
+| Rule | Constraint |
+| --- | --- |
+| Number | At most 4 taints per node pool |
+| Effect | `NoSchedule` or `PreferNoSchedule` |
+| Key | Optional DNS prefix (at most 253 characters) followed by a name (at most 63 characters). `kubernetes.io` and `k8s.io` are reserved prefixes. |
+| Value | At most 63 characters |
+| Uniqueness | Each key and effect pair appears once per node pool |
 
-A rejected taint blocks the creation of the node pool.
+If a taint breaks one of these rules, the node pool is not created.
 
 ## Reserve a GPU node pool: end-to-end example
 
@@ -54,12 +54,16 @@ A rejected taint blocks the creation of the node pool.
 <Tabs>
 <TabItem value="console" label="Console" default>
 
-In the Console, create a node pool with a GPU node profile (see [Add a node pool to a Kubernetes cluster](/docs/managed-services/kubernetes/actions/nodepools-add/)). As soon as you select a GPU profile, the Console enables **Configure the taints** and pre-fills the taint `nvidia.com/gpu:NoSchedule`. Nothing to type: the taint is already in the list, and you can add other taints next to it if needed.
+## Console {#tabhead-console}
+
+Create a node pool with a GPU node profile (see [Add a node pool to a Kubernetes cluster](/docs/managed-services/kubernetes/actions/nodepools-add/)). When you select a GPU profile, the Console turns on **Configure taints** and adds the taint `nvidia.com/gpu:NoSchedule`. You can add other taints to the list.
 
 </TabItem>
 <TabItem value="api" label="API">
 
-Through the Numspot API, pass the taint in the `taints` array of the node pool creation request:
+## API {#tabhead-api}
+
+In the node pool creation request, set the `taints` array:
 
 ```json
 "taints": [{ "key": "nvidia.com/gpu", "value": "", "effect": "NoSchedule" }]
@@ -67,8 +71,6 @@ Through the Numspot API, pass the taint in the `taints` array of the node pool c
 
 </TabItem>
 </Tabs>
-
-The `NoSchedule` effect forbids any pod without the matching toleration from being scheduled on the pool.
 
 ### Step 2: Deploy a GPU workload with the matching toleration
 
@@ -99,6 +101,4 @@ spec:
               nvidia.com/gpu: 1
 ```
 
-The pod carries the toleration and requests `nvidia.com/gpu: 1`: it schedules onto the tainted GPU node pool and sees the GPU.
-
-Any other pod without the toleration stays `Pending` and cannot consume the GPU capacity of this pool.
+The toleration lets the pod run on the tainted pool, and the `nvidia.com/gpu: 1` limit gives it one GPU. The GPU capacity of the pool stays reserved for pods with this toleration.

@@ -2,6 +2,17 @@
   "entries": [
     {
       "service": "Kubernetes",
+      "status": "changed",
+      "date": "2026-12-16",
+      "title": "Node pool taints and node profiles in the Kubernetes API",
+      "description": "Node pools support taints: set up to 4 taints (key, optional value, effect NoSchedule or PreferNoSchedule) when creating a node pool, and every node of the pool rejects pods that do not carry the matching toleration. A new GET /kubernetes/nodeProfiles endpoint lists the supported worker node profiles, including the GPU profiles gpu-xsmall, gpu-small, gpu-medium, gpu-large and gpu-xlarge, which replace the former gpu_*_l40/h100/h200 names. Node pools now also report the number of available replicas (replicasAvailable). Cluster versions remain listed by GET /kubernetes/versions.",
+      "components": [
+        "api",
+        "docs"
+      ]
+    },
+    {
+      "service": "Kubernetes",
       "status": "added",
       "date": "2026-12-15",
       "title": "Guide: reserve GPU node pools with taints",
