@@ -52,7 +52,7 @@ const HIGHLIGHTED_SIDEBAR_ENTRIES = new Set([
 // "Ressources & outils" label, so group 0 needs no marker.
 const SIDEBAR_GROUPS = [
   ['terraform', 'glossary', 'support', 'faq', 'changelog'],
-  ['managed-services', 'compute', 'network', 'storage', 'connectivity'],
+  ['managed-services', 'compute', 'network', 'storage', 'connectivity', 'connectivity-v2'],
   ['iam', 'catalog', 'inventory'],
 ];
 
