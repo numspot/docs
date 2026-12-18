@@ -4,7 +4,7 @@ sidebar_label: Get the details of a node pool of a Kubernetes cluster
 sidebar_position: 7
 draft: false
 last_update:
-  date: 2026-12-16
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -83,5 +83,46 @@ This action requires the following IAM (Identity and Access Management) permissi
     ```
 
     [See the full specification](/openapi/#tag/kubernetes/GET/kubernetes/spaces/{spaceId}/clusters/{clusterId}/nodePools/{nodePoolId})
+</TabItem>
+
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    The Terraform provider has no data source for a single node pool. Filter the items of the `numspot_kubernetes_nodepools` data source on the node pool ID:
+
+    ```hcl
+    data "numspot_kubernetes_nodepools" "nodepools" {
+      cluster_id = numspot_kubernetes_cluster.cluster.id
+    }
+
+    output "nodepool" {
+      value = one([
+        for nodepool in data.numspot_kubernetes_nodepools.nodepools.items : nodepool
+        if nodepool.id == "nodepool-001-e29b-41d4-a716"
+      ])
+    }
+    ```
+
+    The output exposes the node pool `id`, `name`, `availability_zone`, `node_profile`, `replicas`, `replicas_available`, `root_disk`, `taints` and `status`. For a node pool managed by your configuration, read the same attributes directly on its `numspot_kubernetes_nodepool` resource.
+
+    **Next steps**
+
+    1. **Initialize Terraform**:
+       ```bash
+       terraform init
+       ```
+    2. **Retrieve the details**:
+       ```bash
+       terraform apply
+       ```
+
+    :::tip
+    Make sure you have the required IAM permission:
+
+    - `kubernetes.cluster.get`
+
+    See the [Numspot Terraform documentation](https://registry.terraform.io/providers/numspot/numspot/latest/docs/data-sources/kubernetes_nodepools) for more details.
+    :::
 </TabItem>
 </Tabs>

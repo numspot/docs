@@ -5,7 +5,7 @@ sidebar_position: 11
 draft: false
 description: Reserve GPU node pools for AI workloads with node pool taints and pod tolerations on Managed Kubernetes.
 last_update:
-  date: 2026-12-16
+  date: 2026-12-17
 ---
 
 import Tabs from '@theme/Tabs';
@@ -68,6 +68,24 @@ In the node pool creation request, set the `taints` array:
 ```json
 "taints": [{ "key": "nvidia.com/gpu", "value": "", "effect": "NoSchedule" }]
 ```
+
+</TabItem>
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+In the `numspot_kubernetes_nodepool` resource, set the `taints` attribute (provider version 2.0.0 or later):
+
+```hcl
+taints = [
+  {
+    key    = "nvidia.com/gpu"
+    effect = "NoSchedule"
+  }
+]
+```
+
+Changing `taints` later makes Terraform replace the node pool.
 
 </TabItem>
 </Tabs>

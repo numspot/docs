@@ -2,24 +2,15 @@
   "entries": [
     {
       "service": "Kubernetes",
-      "status": "changed",
-      "date": "2026-12-16",
-      "title": "Node pool taints and node profiles in the Kubernetes API",
-      "description": "Node pools support taints: set up to 4 taints (key, optional value, effect NoSchedule or PreferNoSchedule) when creating a node pool, and every node of the pool rejects pods that do not carry the matching toleration. A new GET /kubernetes/nodeProfiles endpoint lists the supported worker node profiles, including the GPU profiles gpu-xsmall, gpu-small, gpu-medium, gpu-large and gpu-xlarge, which replace the former gpu_*_l40/h100/h200 names. Node pools now also report the number of available replicas (replicasAvailable). Cluster versions remain listed by GET /kubernetes/versions.",
+      "status": "added",
+      "date": "2026-12-18",
       "components": [
         "api",
+        "terraform",
         "docs"
-      ]
-    },
-    {
-      "service": "Kubernetes",
-      "status": "added",
-      "date": "2026-12-15",
-      "title": "Guide: reserve GPU node pools with taints",
-      "description": "New guide covering node pool taints on managed Kubernetes: taints are set at node pool creation via the Numspot API, the Console or the Terraform provider, tainted pools accept only pods carrying the matching toleration, and invalid taints are rejected. Nodes created later (scale-up, replacement) inherit the taints of their pool. The guide includes an end-to-end example reserving GPU node pools for AI workloads with the nvidia.com/gpu:NoSchedule taint.",
-      "components": [
-        "docs"
-      ]
+      ],
+      "title": "Node pool taints and Terraform coverage",
+      "description": "Node pools support taints: set up to 4 taints (key, optional value, effect NoSchedule or PreferNoSchedule) when creating a node pool via the Numspot API, the Console or the Terraform provider, and every node of the pool rejects pods that do not carry the matching toleration. A new GET /kubernetes/nodeProfiles endpoint lists the supported worker node profiles, including the GPU profiles gpu-xsmall, gpu-small, gpu-medium, gpu-large and gpu-xlarge, which replace the former gpu_*_l40/h100/h200 names. Node pools now also report the number of available replicas (replicasAvailable). Cluster versions remain listed by GET /kubernetes/versions. A new guide explains how to reserve GPU node pools for AI workloads with the nvidia.com/gpu:NoSchedule taint. On the Terraform side, the numspot_kubernetes_nodepool resource accepts up to 4 taints from provider version 2.0.0, and changing them replaces the node pool; the numspot_kubernetes_nodepools data source lists node pools with their taints and available replicas; the cluster creation example now matches the numspot_kubernetes_cluster resource, with node pools as separate resources and profile and visibility required."
     },
     {
       "service": "Kubernetes",

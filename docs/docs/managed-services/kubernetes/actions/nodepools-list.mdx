@@ -4,7 +4,7 @@ sidebar_label: List the node pools of a Kubernetes cluster
 sidebar_position: 5
 draft: false
 last_update:
-  date: 2026-12-16
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -92,5 +92,43 @@ The status of a node pool can take the following values:
     ```
 
     [See the full specification](/openapi/#tag/kubernetes/GET/kubernetes/spaces/{spaceId}/clusters/{clusterId}/nodePools)
+</TabItem>
+
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    To list the node pools of a Kubernetes cluster with Terraform, use the `numspot_kubernetes_nodepools` data source:
+
+    ```hcl
+    data "numspot_kubernetes_nodepools" "nodepools" {
+      cluster_id = numspot_kubernetes_cluster.cluster.id
+    }
+
+    output "nodepool_names" {
+      value = [for nodepool in data.numspot_kubernetes_nodepools.nodepools.items : nodepool.name]
+    }
+    ```
+
+    Each item of `items` exposes the node pool `id`, `name`, `availability_zone`, `node_profile`, `replicas`, `replicas_available`, `root_disk`, `taints` and `status`. The `taints` attribute is an empty list when the node pool has no taints (provider version 2.0.0 or later).
+
+    **Next steps**
+
+    1. **Initialize Terraform**:
+       ```bash
+       terraform init
+       ```
+    2. **Retrieve the list**:
+       ```bash
+       terraform apply
+       ```
+
+    :::tip
+    Make sure you have the required IAM permission:
+
+    - `kubernetes.cluster.get`
+
+    See the [Numspot Terraform documentation](https://registry.terraform.io/providers/numspot/numspot/latest/docs/data-sources/kubernetes_nodepools) for more details.
+    :::
 </TabItem>
 </Tabs>

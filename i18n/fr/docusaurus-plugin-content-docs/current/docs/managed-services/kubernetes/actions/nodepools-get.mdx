@@ -4,7 +4,7 @@ sidebar_label: Obtenir les détails d'un groupe de nœuds d'un cluster Kubernete
 sidebar_position: 7
 draft: false
 last_update:
-  date: 2026-12-16
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -83,5 +83,46 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
     ```
 
     [Voir la spécification complète](/openapi/#tag/kubernetes/GET/kubernetes/spaces/{spaceId}/clusters/{clusterId}/nodePools/{nodePoolId})
+</TabItem>
+
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    Le provider Terraform n'a pas de data source pour un seul groupe de nœuds. Filtrez les éléments de la data source `numspot_kubernetes_nodepools` sur l'ID du groupe de nœuds :
+
+    ```hcl
+    data "numspot_kubernetes_nodepools" "nodepools" {
+      cluster_id = numspot_kubernetes_cluster.cluster.id
+    }
+
+    output "nodepool" {
+      value = one([
+        for nodepool in data.numspot_kubernetes_nodepools.nodepools.items : nodepool
+        if nodepool.id == "nodepool-001-e29b-41d4-a716"
+      ])
+    }
+    ```
+
+    La sortie expose les attributs `id`, `name`, `availability_zone`, `node_profile`, `replicas`, `replicas_available`, `root_disk`, `taints` et `status` du groupe de nœuds. Pour un groupe de nœuds géré par votre configuration, lisez directement ces attributs sur sa ressource `numspot_kubernetes_nodepool`.
+
+### Étapes suivantes
+
+    1. **Initialiser Terraform** :
+       ```bash
+       terraform init
+       ```
+    2. **Récupérer les détails** :
+       ```bash
+       terraform apply
+       ```
+
+    :::tip
+    Assurez-vous de disposer de la permission IAM requise :
+
+    - `kubernetes.cluster.get`
+
+    Consultez la [documentation Terraform Numspot](https://registry.terraform.io/providers/numspot/numspot/latest/docs/data-sources/kubernetes_nodepools) pour plus de détails.
+    :::
 </TabItem>
 </Tabs>

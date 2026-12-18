@@ -5,7 +5,7 @@ sidebar_position: 11
 draft: false
 description: Réservez des node pools GPU pour vos charges de travail IA à l'aide de taints sur les node pools et de tolerations sur les pods dans Kubernetes managé.
 last_update:
-  date: 2026-12-16
+  date: 2026-12-17
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 
 Un [cluster Kubernetes](/docs/managed-services/kubernetes/concepts/) peut inclure des node pools de nœuds [GPU (Graphics Processing Unit)](/docs/compute/gpu/concept/). Par défaut, Kubernetes planifie un pod sur n'importe quel nœud disposant de ressources libres suffisantes : un pod qui n'a pas besoin de GPU peut donc occuper un nœud GPU.
 
-Les taints (teintes) et les tolerations contrôlent les pods autorisés à s'exécuter sur un node pool. Seul un pod qui tolère le taint peut s'exécuter sur un pool avec taint. Ce guide présente les règles des taints, puis réserve un node pool GPU pour les charges de travail IA.
+Les taints et les tolerations contrôlent les pods autorisés à s'exécuter sur un node pool. Seul un pod qui tolère le taint peut s'exécuter sur un pool avec taint. Ce guide présente les règles des taints, puis réserve un node pool GPU pour les charges de travail IA.
 
 ## Ce qu'il faut savoir
 
@@ -68,6 +68,24 @@ Dans la requête de création du node pool, renseignez le tableau `taints` :
 ```json
 "taints": [{ "key": "nvidia.com/gpu", "value": "", "effect": "NoSchedule" }]
 ```
+
+</TabItem>
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+Dans la ressource `numspot_kubernetes_nodepool`, renseignez l'attribut `taints` (version 2.0.0 du provider ou ultérieure) :
+
+```hcl
+taints = [
+  {
+    key    = "nvidia.com/gpu"
+    effect = "NoSchedule"
+  }
+]
+```
+
+Modifier `taints` par la suite conduit Terraform à remplacer le node pool.
 
 </TabItem>
 </Tabs>

@@ -4,7 +4,7 @@ sidebar_label: Lister les groupes de nœuds d'un cluster Kubernetes
 sidebar_position: 5
 draft: false
 last_update:
-  date: 2026-12-16
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -95,5 +95,43 @@ Le statut d'un groupe de nœuds peut prendre les valeurs suivantes :
     ```
 
     [Voir la spécification complète](/openapi/#tag/kubernetes/GET/kubernetes/spaces/{spaceId}/clusters/{clusterId}/nodePools)
+</TabItem>
+
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    Pour lister les groupes de nœuds d'un cluster Kubernetes avec Terraform, utilisez la data source `numspot_kubernetes_nodepools` :
+
+    ```hcl
+    data "numspot_kubernetes_nodepools" "nodepools" {
+      cluster_id = numspot_kubernetes_cluster.cluster.id
+    }
+
+    output "nodepool_names" {
+      value = [for nodepool in data.numspot_kubernetes_nodepools.nodepools.items : nodepool.name]
+    }
+    ```
+
+    Chaque élément de `items` expose les attributs `id`, `name`, `availability_zone`, `node_profile`, `replicas`, `replicas_available`, `root_disk`, `taints` et `status` du groupe de nœuds. L'attribut `taints` est une liste vide quand le groupe de nœuds n'a pas de taint (version 2.0.0 du provider ou ultérieure).
+
+### Étapes suivantes
+
+    1. **Initialiser Terraform** :
+       ```bash
+       terraform init
+       ```
+    2. **Récupérer la liste** :
+       ```bash
+       terraform apply
+       ```
+
+    :::tip
+    Assurez-vous de disposer de la permission IAM requise :
+
+    - `kubernetes.cluster.get`
+
+    Consultez la [documentation Terraform Numspot](https://registry.terraform.io/providers/numspot/numspot/latest/docs/data-sources/kubernetes_nodepools) pour plus de détails.
+    :::
 </TabItem>
 </Tabs>

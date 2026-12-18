@@ -4,7 +4,7 @@ sidebar_label: Add a node pool to a Kubernetes cluster
 sidebar_position: 6
 draft: false
 last_update:
-  date: 2026-12-16
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -160,5 +160,74 @@ This action requires the following IAM (Identity and Access Management) permissi
     ```
 
     [View the full specification](/openapi/#tag/kubernetes/POST/kubernetes/spaces/{spaceId}/clusters/{clusterId}/nodePools)
+</TabItem>
+
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    To add a node pool to a Kubernetes cluster with Terraform, use the `numspot_kubernetes_nodepool` resource (taints are available since provider version 2.0.0):
+
+    ```hcl
+    resource "numspot_kubernetes_nodepool" "gpu_pool" {
+      cluster_id        = numspot_kubernetes_cluster.cluster.id
+      name              = "worker-nodepool-new"
+      availability_zone = "eu-west-2a"
+      node_profile      = "gpu-medium"
+      replicas          = 3
+
+      autoscaling = {
+        min = 2
+        max = 10
+      }
+
+      root_disk = {
+        size = 100
+        iops = 5000
+        type = "enterprise"
+      }
+
+      taints = [
+        {
+          key    = "nvidia.com/gpu"
+          effect = "NoSchedule"
+        }
+      ]
+    }
+    ```
+
+    **Key parameters**
+
+    | Parameter           | Description                                                                                                                                  | Example                 |
+    | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+    | `cluster_id`        | ID of the cluster that receives the node pool.                                                                                               | `"550e8400-…"`          |
+    | `name`              | Node pool name: lowercase letters, digits, hyphens and underscores, starting and ending with a letter or digit.                              | `"worker-nodepool-new"` |
+    | `availability_zone` | Availability Zone of the node pool.                                                                                                          | `"eu-west-2a"`          |
+    | `node_profile`      | Node type, for example `small`, `medium`, `large`, `xlarge`, or a GPU profile from `gpu-xsmall` to `gpu-xlarge`.                             | `"gpu-medium"`          |
+    | `replicas`          | Number of nodes.                                                                                                                             | `3`                     |
+    | autoscaling         | Optional. Minimum and maximum numbers of nodes.                                                                                              | `{ min = 2, max = 10 }` |
+    | `root_disk`         | System volume: size in GiB, IOPS and type.                                                                                                   | See the block above.    |
+    | `taints`            | Optional. Up to 4 taints, each with a `key`, an optional `value` and an `effect` (`NoSchedule` or `PreferNoSchedule`).                       | See the block above.    |
+
+    None of these parameters can be updated in place: changing one of them, `taints` included, makes Terraform replace the node pool. The `replicas_available` attribute reports the number of available nodes. See [Reserve GPU node pools with taints](/docs/managed-services/kubernetes/guides/gpu-node-pools/) for when to use taints.
+
+    **Next steps**
+
+    1. **Initialize Terraform**:
+       ```bash
+       terraform init
+       ```
+    2. **Apply the configuration**:
+       ```bash
+       terraform apply
+       ```
+
+    :::tip
+    Make sure you have the required IAM permission:
+
+    - `kubernetes.cluster.update`
+
+    See the [Numspot Terraform documentation](https://registry.terraform.io/providers/numspot/numspot/latest/docs/resources/kubernetes_nodepool) for more details.
+    :::
 </TabItem>
 </Tabs>
