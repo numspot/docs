@@ -1,0 +1,71 @@
+---
+title: Delete a subnet
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Delete a subnet
+
+You can delete a subnet from a space when you no longer need it.
+
+:::warning
+Deleting a subnet is irreversible.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/subnets/01-list.png", text: "From the left-hand side menu, click Network → Subnets." },
+    { img: "/img/walkthrough/en/network-v2/subnets/01-list.png", text: "From the subnet list, open the “Actions” menu of the subnet to delete, then click “Delete”." },
+    { img: "/img/walkthrough/en/network-v2/subnets/03-delete-modal.png", text: "Type the subnet name to confirm, then click “Delete permanently”. The deletion is permanent." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Subnets**.
+
+3. In the subnet list, open the **Actions** menu of the subnet to delete, then click **Delete**. The **Delete a subnet** dialog appears.
+
+4. Type the subnet name in the "Name of subnet" field.
+
+5. Click **Delete permanently**. The deletion is permanent.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `DELETE /network/spaces/{spaceId}/subnets/{subnetId}` request lets you delete the subnet whose ID is given as the `subnetId` path parameter.
+
+The deletion is asynchronous: the request returns `202` with the current state of the subnet and a `statusUrl` to poll. The status values of a subnet do not include a deleting state, so the response still shows the subnet as it was at the time of the request. Poll the `GET /network/spaces/{spaceId}/subnets/{subnetId}` request until it returns `404` to confirm that the deletion is complete.
+
+### Example response
+
+```json
+{
+  "id": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+  "name": "vpc-demo-pod",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "cidr": "172.16.0.0/16",
+  "gateway": "172.16.0.1",
+  "status": "READY",
+  "createdAt": "2026-12-05T10:30:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/subnets/0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b"
+}
+```
+
+    </TabItem>
+</Tabs>

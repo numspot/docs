@@ -1,0 +1,57 @@
+---
+title: VPC - Concepts
+sidebar_label: À propos des VPC
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-07
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# À propos des VPC
+
+<ActionsSummary />
+
+Un VPC (Virtual Private Cloud) est un réseau virtuel isolé que vous créez au sein d'un space. Il est dédié à votre compte : les ressources que vous y déployez communiquent sur une plage d'adresses privée, inaccessible depuis Internet.
+
+Chaque VPC est identifié par un `id` unique et porte les informations suivantes :
+
+- `name` : le nom du VPC, unique ;
+- cidr : la plage d'adresses IP (Internet Protocol) du VPC, en notation CIDR (Classless Inter-Domain Routing) ;
+- `tags` : des tags personnalisés de type clé-valeur attachés au VPC ;
+- `status` : l'état de provisionnement actuel du VPC ;
+- `createdAt` et `updatedAt` : les horodatages de création et de dernière mise à jour du VPC.
+
+## Bloc CIDR
+
+Lors de la création d'un VPC, vous devez spécifier une plage d'adresses IP en notation CIDR. Cette plage définit l'espace d'adressage à partir duquel les subnets du VPC puisent leurs propres plages. La plage d'adresses IP doit faire partie des plages privées RFC 1918, constituées des trois blocs suivants :
+
+* 10.0.0.0/8 (10.0.0.0 à 10.255.255.255) ;
+* 172.16.0.0/12 (172.16.0.0 à 172.31.255.255) ;
+* 192.168.0.0/16 (192.168.0.0 à 192.168.255.255).
+
+Ces plages sont réservées à un usage privé et ne sont pas routables sur Internet. Pour en savoir plus, consultez la [documentation RFC 1918](https://tools.ietf.org/html/rfc1918).
+
+:::warning
+Vous ne pouvez pas modifier le bloc CIDR d'un VPC après sa création. Si votre VPC est trop petit, créez-en un plus grand et migrez vos ressources.
+:::
+
+## Route table par défaut
+
+Une [route table](/fr/docs/network-v2/route-tables/concepts/) par défaut est créée automatiquement avec le VPC. Elle contient la route LOCAL, qui dirige le trafic destiné au VPC lui-même, et elle est utilisée par les subnets qui n'ont pas de route table explicite.
+
+## Valeurs d'état
+
+Un VPC est toujours dans l'un des états suivants :
+
+| État | Description |
+| --- | --- |
+| `PENDING` | La création a été acceptée ; le provisionnement n'a pas encore commencé |
+| `PROVISIONING` | Les ressources réseau sont en cours de création |
+| `READY` | Toutes les ressources sont provisionnées et le VPC est opérationnel |
+| `FAILED` | Le provisionnement a échoué |
+| `DELETING` | Le VPC est en cours de suppression |
+
+## Contrôle du trafic
+
+Le contrôle du trafic ne fait pas partie de la surface initiale de l'API réseau : aucun mécanisme de filtrage du trafic n'est exposé au niveau du VPC pour l'instant.

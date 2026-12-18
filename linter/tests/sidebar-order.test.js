@@ -2,8 +2,10 @@
 //
 // Sidebar levels 0 and 1 are ordered at build time by
 // src/components/sidebar-order.js: highlighted entries first, then
-// alphabetical (within each visual group). This suite unit-tests that logic
-// and validates the HIGHLIGHTED_SIDEBAR_ENTRIES keys against the real docs
+// alphabetical (within each visual group), with fixed relative pins —
+// level-0 sections, and the level-1 children of pinned parents. This suite
+// unit-tests that logic and validates the HIGHLIGHTED_SIDEBAR_ENTRIES,
+// PINNED_LEVEL0_ORDER and PINNED_LEVEL1_ORDER keys against the real docs
 // tree — a typo in a key would silently do nothing at build time.
 
 const test = require('node:test');
@@ -16,6 +18,8 @@ const {
   injectSidebarLinks,
   EXTERNAL_SIDEBAR_LINKS,
   HIGHLIGHTED_SIDEBAR_ENTRIES,
+  PINNED_LEVEL0_ORDER,
+  PINNED_LEVEL1_ORDER,
 } = require('../../src/components/sidebar-order.js');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -114,6 +118,123 @@ test('visual groups stay contiguous and sort internally (no highlights)', () => 
     result.map((i) => i.label),
     ['Changelog', 'Compute', 'Connectivité', 'Réseau', 'Stockage'],
   );
+});
+
+test('level 0: deprecated Networking pins directly above the multi-region Network section', () => {
+  // Owner decision (2026-12-14): the deprecated mono-region Networking keeps
+  // its place and the multi-region Network section sits directly under it.
+  // Alphabetically "Network" < "Networking" (prefix), so the pair needs an
+  // explicit pin. Fixture keys mirror the real docs folders.
+  const items = [
+    cat('Compute', 'section-title compute', [doc('docs/compute/concept')]),
+    cat('Network', 'section-title network-v2', [doc('docs/network-v2/vpc/concepts')]),
+    cat('Networking', 'section-title network', [doc('docs/network/vpc/concepts')]),
+    cat('Stockage', 'section-title storage', [doc('docs/storage/block-storage/concepts')]),
+  ];
+  const result = sortSidebarEntries(items, docsOf(items), new Set());
+  assert.deepStrictEqual(
+    result.map((i) => i.label),
+    ['Compute', 'Networking', 'Network', 'Stockage'],
+  );
+});
+
+test('the level-0 pin does not leak into level-1 sorting (still alphabetical)', () => {
+  // Guard: the pin only applies at level 0 (no parentKey). Nested entries
+  // keep the default highlight + alphabetical ordering.
+  const items = [
+    cat('Compute', 'section-title compute', [
+      cat('Network', undefined, [doc('docs/compute/network/concepts')]),
+      cat('Networking', undefined, [doc('docs/compute/networking/concepts')]),
+    ]),
+  ];
+  const result = sortSidebarEntries(items, docsOf(items), new Set());
+  assert.deepStrictEqual(
+    result[0].items.map((i) => i.label),
+    ['Network', 'Networking'],
+  );
+});
+
+test('network-v2 level 1: children pinned to the fixed reading order (no highlights)', () => {
+  // User decision (2026-12-16): the multi-region Networking section is read
+  // as a progression — About, Quickstart, then the resources. Fixture keys
+  // mirror the real docs folders and pages.
+  const items = [
+    cat('Networking (multi-region)', 'section-title network-v2', [
+      cat('Subnets', undefined, [doc('docs/network-v2/subnets/concepts')]),
+      doc('docs/network-v2/quickstart', 'Quickstart'),
+      cat('VPC peerings', undefined, [doc('docs/network-v2/vpc-peerings/concepts')]),
+      doc('docs/network-v2/concepts', 'About networking'),
+      cat('Route tables', undefined, [doc('docs/network-v2/route-tables/concepts')]),
+      cat('VPC', undefined, [doc('docs/network-v2/vpc/concepts')]),
+      cat('NAT gateways', undefined, [doc('docs/network-v2/nat-gateways/concepts')]),
+    ]),
+  ];
+  const result = sortSidebarEntries(items, docsOf(items), new Set());
+  assert.deepStrictEqual(
+    result[0].items.map((i) => i.label),
+    [
+      'About networking',
+      'Quickstart',
+      'VPC',
+      'Subnets',
+      'Route tables',
+      'NAT gateways',
+      'VPC peerings',
+    ],
+  );
+});
+
+test('the network-v2 level-1 pin does not leak into other sections (still alphabetical)', () => {
+  // Guard: the level-1 pin only applies to the parents listed in
+  // PINNED_LEVEL1_ORDER. Every other section keeps highlight + alphabetical.
+  const items = [
+    cat('Compute', 'section-title compute', [
+      cat('Network', undefined, [doc('docs/compute/network/concepts')]),
+      cat('GPU', undefined, [doc('docs/compute/gpu/concepts')]),
+    ]),
+  ];
+  const result = sortSidebarEntries(items, docsOf(items), new Set());
+  assert.deepStrictEqual(
+    result[0].items.map((i) => i.label),
+    ['GPU', 'Network'],
+  );
+});
+
+test('every pinned level-1 key resolves to a real docs entry in its parent (typo = silent no-op)', () => {
+  const problems = [];
+  for (const [parent, keys] of Object.entries(PINNED_LEVEL1_ORDER)) {
+    const parentDir = path.join(DOCS_DIR, parent);
+    if (!fs.existsSync(parentDir) || !fs.statSync(parentDir).isDirectory()) {
+      problems.push(`${parent}: no folder docs/docs/${parent}/`);
+      continue;
+    }
+    for (const key of keys) {
+      const asDir =
+        fs.existsSync(path.join(parentDir, key)) &&
+        fs.statSync(path.join(parentDir, key)).isDirectory();
+      const asPage = ['.md', '.mdx'].some((ext) =>
+        fs.existsSync(path.join(parentDir, `${key}${ext}`)),
+      );
+      if (!asDir && !asPage) {
+        problems.push(`${parent}/${key}: no folder or page in docs/docs/${parent}/`);
+      }
+    }
+  }
+  assert.deepStrictEqual(problems, [], `invalid pin keys:\n${problems.join('\n')}`);
+});
+
+test('every pinned level-0 key resolves to a real docs folder (typo = silent no-op)', () => {
+  const problems = [];
+  for (const key of PINNED_LEVEL0_ORDER) {
+    const dir = path.join(DOCS_DIR, key);
+    if (
+      !fs.existsSync(dir) ||
+      !fs.statSync(dir).isDirectory()
+    ) {
+      problems.push(`${key}: no folder docs/docs/${key}/`);
+    }
+  }
+  assert.deepStrictEqual(problems, [], `invalid pin keys:\n${problems.join('\n')}`);
 });
 
 test('a category whose only child is its index link keeps its folder key (glossary)', () => {

@@ -1,0 +1,114 @@
+---
+title: Create a VPC
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Create a VPC
+
+You can create a VPC (Virtual Private Cloud) to isolate your resources in a virtual network dedicated to your account, inside a space.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/vpc/01-list.png", text: "From the left-hand side menu, click Network → VPC." },
+    { img: "/img/walkthrough/en/network-v2/vpc/01-list.png", text: "From the VPC list, click “Create a VPC”.", hotspot: { x: 0.8982, y: 0.122, w: 0.0738, h: 0.0309 } },
+    { img: "/img/walkthrough/en/network-v2/vpc/02-create.png", text: "Enter the VPC name (optional) and its IP range in CIDR format, for example 172.16.0.0/12." },
+    { img: "/img/walkthrough/en/network-v2/vpc/02-create.png", text: "Click “Create”. The VPC appears in the list with the status Ready.", hotspot: { x: 0.8035, y: 0.9459, w: 0.0347, h: 0.0309 } },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **VPC**.
+
+3. On the VPC list page, click **Create a VPC**. The **Create a VPC** page appears.
+
+4. In the "VPC name" field, enter a name for the VPC (optional).
+
+5. In the "VPC CIDR" field, enter the IP address range of the VPC in CIDR format, for example `172.16.0.0/12`.
+    :::warning
+    You cannot modify the CIDR block of a VPC after its creation.
+    :::
+
+6. Click **Create**. The VPC appears in the list with the status **Ready**.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `POST /network/spaces/{spaceId}/vpcs` request lets you create a VPC in the space whose ID is given as the `spaceId` path parameter.
+
+The creation is asynchronous: the request returns `202` with the VPC in the `PENDING` state and a `statusUrl` to poll. Poll the VPC until its status becomes `READY` or `FAILED`.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `name` | vpc-demo | Name of the VPC. Unique; lowercase letters, digits and hyphens; must start and end with a letter or digit; 63 characters maximum |
+| `cidr` | 172.16.0.0/12 | IP (Internet Protocol) address range of the VPC, in CIDR (Classless Inter-Domain Routing) notation; must be part of the RFC 1918 private ranges |
+| `tags` | env=prod | Optional. Custom key-value tags attached to the VPC |
+
+:::warning
+You cannot modify the CIDR block of a VPC after its creation.
+:::
+
+### Example request
+
+```json
+{
+  "name": "vpc-demo",
+  "cidr": "172.16.0.0/12",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "acme"
+    }
+  ]
+
+}
+```
+
+### Example response
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "vpc-demo",
+  "cidr": "172.16.0.0/12",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "acme"
+    }
+  ],
+  "status": "PENDING",
+  "createdAt": "2026-12-05T10:15:30Z",
+  "updatedAt": "2026-12-05T10:15:30Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcs/01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+    </TabItem>
+</Tabs>

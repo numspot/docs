@@ -1,0 +1,61 @@
+---
+title: Public IPs - Concepts
+sidebar_label: About public IPs
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-17
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# About public IPs
+
+<ActionsSummary />
+
+A public IP is a public IPv4 address of the [space](/docs/network-v2/concepts/). A space holds its public addresses in a stock: the list of its public IPs contains both the addresses it **reserves** and the addresses its [NAT gateways](/docs/network-v2/nat-gateways/concepts/) took for themselves.
+
+A reservation gives the space one public address of a region, with a bandwidth ceiling. The address is not routed until a service of the space uses it: it is an address held by the space, not yet a route to the Internet.
+
+Each public IP is identified by a unique `id` and carries the following information:
+
+- `name`: the name of the reservation, unique among the reservations of the space — for the address of a NAT gateway, the name of the gateway;
+- `address`: the public IPv4 address;
+- `region`: the region of the address;
+- `bandwidth`: the ingress and egress bandwidth ceilings of the address;
+- `state`: whether a service of the space uses the address;
+- `binding`: the service of the space that uses the address, when one does;
+- `createdAt`: the time of the reservation.
+
+## States and bindings
+
+A public IP is always in one of the following states:
+
+| State | Description |
+| --- | --- |
+| `RESERVED` | No service uses the address |
+| `IN_USE` | A service of the space uses the address |
+
+When a service of the space uses the address, the public IP carries a `binding`, made of:
+
+- `kind`: the kind of service, either `FLOATING_IP` or `NAT_GATEWAY`;
+- `name`: the name of the service in the stock of addresses — for a `NAT_GATEWAY`, it is the `id` of the [NAT gateway](/docs/network-v2/nat-gateways/concepts/).
+
+## The addresses of the NAT gateways
+
+The address of a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) appears in the list of the public IPs of the space, with the name of the gateway: it is not a reservation, it cannot be released on its own, and it is released when the gateway is deleted. Releasing the address of a NAT gateway fails with `409` (`urn:numspot:errors#public_ip_in_use`).
+
+## Regions where public IPs are available
+
+Public IPs are not available in every region. The `GET /network/spaces/{spaceId}/publicIpRegions` request returns the regions where a public address can be asked for — by reservation or by a NAT gateway. A request with any other region fails with `400`, even when the value is one of the regions listed in the API reference.
+
+These regions are independent from the regions enabled in the space and from the locations of its workloads. They are the same for all spaces: the response is not filtered and is not paginated. Each region comes with an `available` flag, which tells whether at least one address is free in the region right now.
+
+## Lifecycle
+
+You reserve a public address with a name and a region, and you release it when you no longer need it. The reservation is synchronous, and the name makes the request safe to replay. A released address goes back to the stock of the region: another space may get it later.
+
+There is no update endpoint for public IPs: a reservation is created with its region and its bandwidth, and neither can be changed afterwards.
+
+:::warning
+If a reservation does not match your needs, release it and reserve a new address with the correct settings.
+:::

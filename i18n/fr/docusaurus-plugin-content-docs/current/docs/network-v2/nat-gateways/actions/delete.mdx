@@ -1,0 +1,58 @@
+---
+title: Supprimer une NAT gateway
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-17
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Supprimer une NAT gateway
+
+Vous pouvez supprimer une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/) de votre space quand vous n'en avez plus besoin. L'adresse publique de la gateway est libérée quand la suppression se termine : elle n'est pas de nouveau disponible immédiatement, elle reste hors du stock de sa région pendant un certain temps.
+
+:::warning
+La suppression d'une NAT gateway est irréversible.
+:::
+
+:::info
+Une NAT gateway ne peut pas être modifiée après sa création : pour utiliser une autre région ou une autre bande passante, supprimez la NAT gateway et créez-en une nouvelle.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **NAT gateways**.
+
+3. Dans la liste des NAT gateways, ouvrez le menu **Actions** de la NAT gateway à supprimer, puis cliquez sur **Supprimer**. Une boîte de dialogue de confirmation apparaît.
+
+4. Saisissez le nom de la NAT gateway dans le champ de confirmation, puis cliquez sur **Supprimer définitivement**. La NAT gateway est supprimée, et son adresse publique est libérée.
+
+    :::info
+    Le parcours de suppression est le même que celui des autres ressources réseau : la console demande une confirmation forte par la saisie du nom de la NAT gateway.
+    :::
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/natGateways/{natGatewayId}` permet de supprimer la NAT gateway dont l'identifiant est donné en paramètre de chemin `natGatewayId`, du space dont l'identifiant est donné en paramètre de chemin `spaceId`.
+
+La suppression est asynchrone : la requête renvoie `202` sans corps de réponse, et la NAT gateway passe à l'état `DELETING` avant de disparaître. Interrogez la requête `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` jusqu'à ce qu'elle renvoie `404` pour confirmer que la suppression est terminée.
+
+Si la NAT gateway disparaît dès que la requête est traitée, la requête renvoie `204` au lieu de `202`.
+
+La requête est rejouable sans risque : tant que la NAT gateway existe encore, à l'état `DELETING`, la rejouer renvoie de nouveau `202` ; une fois la NAT gateway disparue, elle renvoie `404`.
+
+### Routes qui pointent vers la NAT gateway
+
+Les routes qui référencent la NAT gateway ne sont pas supprimées : elles passent à l'état `BLACKHOLE`, et le trafic correspondant est abandonné jusqu'à ce que vous mettiez à jour ou supprimiez ces [routes](/fr/docs/network-v2/route-tables/concepts/).
+
+    </TabItem>
+</Tabs>

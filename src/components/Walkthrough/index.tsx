@@ -98,12 +98,12 @@ export default function Walkthrough({ steps, width = 1440, height = 810 }: Props
     });
   }, [width, height]);
 
-  // Place the tip near the spot while keeping it ENTIRELY inside the
-  // stage (overflow:hidden → any overflowing tip would be clipped).
+  // Place the tip while keeping it ENTIRELY inside the stage
+  // (overflow:hidden → any overflowing tip would be clipped).
   const placeTip = useCallback(() => {
     const stage = stageRef.current;
     const el = tipRef.current;
-    if (!stage || !el || !h || !rect) {
+    if (!stage || !el) {
       setTip(null);
       return;
     }
@@ -113,6 +113,21 @@ export default function Walkthrough({ steps, width = 1440, height = 810 }: Props
     const TH = el.offsetHeight;
     const pad = 10;
     const gap = 12;
+
+    // Fallback without hotspot: no anchor around the image → center the tip
+    // horizontally and pin it to the bottom of the stage (previously
+    // setTip(null) → the step text stayed invisible).
+    if (!h) {
+      setTip({
+        top: Math.max(pad, SH - TH - pad),
+        left: Math.max(pad, (SW - TW) / 2),
+      });
+      return;
+    }
+    if (!rect) {
+      setTip(null);
+      return;
+    }
 
     // Spot geometry in the coordinate system of the displayed image.
     const spotLeft = rect.left + h.x * rect.width;

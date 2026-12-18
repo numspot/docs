@@ -1,0 +1,70 @@
+---
+title: Route tables - Concepts
+sidebar_label: About route tables
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-07
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# About route tables
+
+<ActionsSummary />
+
+A route table defines how the traffic leaving the [subnets](/docs/network-v2/subnets/concepts/) associated with it is directed: it holds a list of routes, and each route maps a destination IP (Internet Protocol) range to a next hop. Route tables belong to a [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud).
+
+Each route table is identified by a unique `id` and carries the following information:
+
+- `vpcId`: the identifier of the VPC the route table belongs to;
+- `name`: the name of the route table, unique within the VPC;
+- `isDefault`: whether the route table is the default route table of the VPC;
+- `subnetIds`: the subnets associated with the route table;
+- `routes`: the routes of the route table;
+- `status`: the current provisioning state of the route table;
+- `tags`: custom key-value tags attached to the route table;
+- `createdAt` and `updatedAt`: the creation and last-update timestamps of the route table.
+
+## Routes
+
+A route directs the traffic that matches its destination towards a next hop. A route is made of two elements:
+
+- `destination`: the destination IP address range, in CIDR (Classless Inter-Domain Routing) notation. Use `0.0.0.0/0` for the default route, which matches all the destinations;
+- `nextHop`: the IP address towards which the matching traffic is forwarded.
+
+Apart from the default route `0.0.0.0/0`, the destination of a route must not overlap with the CIDR block of the VPC: the traffic destined to the VPC itself is handled by the LOCAL route.
+
+Routes are managed inside the route table: the API does not offer separate endpoints for routes. Routes are created in the payload of the route table creation, and replaced through the payload of the route table update.
+
+## The LOCAL route
+
+Every route table is created with an immutable route, named LOCAL, which directs the traffic destined to an IP address within the CIDR block of the VPC to the VPC itself. This route can be neither modified nor deleted, and it is preserved automatically when the routes of the route table are replaced.
+
+## The default route table
+
+Each VPC has exactly one default route table, identified by `isDefault` set to `true`, which is created with the VPC. The default route table is used by the subnets that do not have an explicit route table. You can promote another route table as the default of the VPC through the update request: the current default is demoted.
+
+## Associating subnets
+
+A route table applies to the subnets listed in its `subnetIds`: the traffic leaving these subnets is routed according to the routes of the route table. When a subnet is removed from the `subnetIds` of a route table, it falls back to the default route table of the VPC.
+
+## Status values
+
+A route table is always in one of the following states:
+
+| Status | Description |
+| --- | --- |
+| `PENDING` | The creation has been accepted; provisioning has not started yet |
+| `ACTIVE` | The route table is provisioned and operational |
+| `FAILED` | The provisioning failed |
+
+## Directing traffic to a NAT gateway or a peered VPC
+
+The routes of a route table can point to the other network resources of the VPC:
+
+- to send the outbound traffic of the associated subnets to the Internet through a [NAT gateway](/docs/network-v2/nat-gateways/concepts/), create a route with `0.0.0.0/0` as the destination and the NAT gateway as the next hop: `0.0.0.0/0 → natGateway:{natGatewayId}`;
+- to reach the resources of another VPC, create routes whose destination is the CIDR block of the peered VPC and whose next hop points through the [VPC peering](/docs/network-v2/vpc-peerings/concepts/). No route is added automatically when the peering is created: routes must be created in the route tables of both VPC.
+
+## Routing is not filtering
+
+A route table directs the traffic towards its next hop: it does not filter it. Traffic filtering is not part of the initial network API surface.

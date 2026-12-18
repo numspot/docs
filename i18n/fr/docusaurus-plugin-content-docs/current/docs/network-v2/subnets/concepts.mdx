@@ -1,0 +1,46 @@
+---
+title: Subnets - Concepts
+sidebar_label: À propos des subnets
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-07
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# À propos des subnets
+
+<ActionsSummary />
+
+Un subnet (sous-réseau) est un segment d'adresses IP (Internet Protocol) au sein d'un [VPC (Virtual Private Cloud)](/fr/docs/network-v2/vpc/concepts/). Il divise la plage d'adresses du VPC en segments plus petits dans lesquels vos ressources obtiennent leurs adresses privées.
+
+Chaque subnet est identifié par un `id` unique et porte les informations suivantes :
+
+- `name` : le nom du subnet, unique au sein du VPC ;
+- `vpcId` : l'identifiant du VPC auquel appartient le subnet ;
+- cidr : la plage d'adresses IP du subnet, en notation CIDR (Classless Inter-Domain Routing) ;
+- gateway : l'adresse IP de la passerelle du subnet, allouée par la plateforme ;
+- `status` : l'état de provisionnement actuel du subnet ;
+- `createdAt` : l'horodatage de création du subnet.
+
+## Bloc CIDR
+
+Lors de la création d'un subnet, vous devez spécifier une plage d'adresses IP en notation CIDR. Cette plage doit être comprise dans le bloc CIDR du VPC parent : les subnets puisent leurs plages d'adresses dans l'espace d'adressage du VPC.
+
+## Valeurs d'état
+
+Un subnet est toujours dans l'un des états suivants :
+
+| État | Description |
+| --- | --- |
+| `PENDING` | La création a été acceptée ; le provisionnement n'a pas encore commencé |
+| `READY` | Le subnet est provisionné et opérationnel |
+| `FAILED` | Le provisionnement a échoué |
+
+## Un subnet n'est pas modifiable
+
+Un subnet est créé et supprimé : l'API ne propose aucun endpoint de modification pour les subnets, et rien ne peut être changé après la création.
+
+:::warning
+Si un subnet n'est pas configuré comme vous le souhaitez, supprimez-le et créez-en un nouveau avec les bons paramètres.
+:::

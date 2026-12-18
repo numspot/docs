@@ -1,0 +1,78 @@
+---
+title: Supprimer un VPC peering
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Supprimer un VPC peering
+
+Vous pouvez supprimer un [VPC peering](/fr/docs/network-v2/vpc-peerings/concepts/) (appairage) d'un space lorsque vous n'en avez plus besoin. Sa suppression retire la connexion privée entre les deux [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud).
+
+:::warning
+La suppression d'un VPC peering est irréversible.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/vpc-peerings/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → VPC Peerings." },
+    { img: "/img/walkthrough/network-v2/vpc-peerings/01-list.png", text: "Depuis la liste des VPC peerings, ouvrez le menu « Actions » du VPC peering à supprimer, puis cliquez sur « Supprimer »." },
+    { img: "/img/walkthrough/network-v2/vpc-peerings/03-delete-modal.png", text: "Saisissez le nom du VPC peering pour confirmer, puis cliquez sur « Supprimer définitivement ». La suppression est définitive." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **VPC peerings**.
+
+3. Dans la liste des VPC peerings, ouvrez le menu **Actions** du VPC peering à supprimer, puis cliquez sur **Supprimer**. La fenêtre **Suppression d'un VPC peering** apparaît.
+
+4. Saisissez le nom du VPC peering dans le champ « Nom du VPC peering ».
+
+5. Cliquez sur **Supprimer définitivement**. La suppression est définitive.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/vpcPeerings/{vpcPeeringId}` permet de supprimer le VPC peering dont l'identifiant est donné en paramètre de chemin `vpcPeeringId`.
+
+La suppression est asynchrone : la requête renvoie `202` avec l'état actuel du VPC peering et une `statusUrl` à interroger. Interrogez la requête `GET /network/spaces/{spaceId}/vpcPeerings/{vpcPeeringId}` jusqu'à ce qu'elle renvoie `404` pour confirmer que la suppression est terminée.
+
+Les routes qui référencent le VPC peering passeront à l'état `BLACKHOLE`.
+
+### Exemple de réponse
+
+```json
+{
+  "id": "019a1b2c-3d4e-7f5a-8b9c-0d1e2f3a4b5c",
+  "vpcId1": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "vpcId2": "0197c8de-4f2a-7b3c-9d1e-2f3a4b5c6d7e",
+  "status": "DELETING",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ],
+  "createdAt": "2026-12-05T12:00:00Z",
+  "updatedAt": "2026-12-05T12:10:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcPeerings/019a1b2c-3d4e-7f5a-8b9c-0d1e2f3a4b5c"
+}
+```
+
+    </TabItem>
+</Tabs>

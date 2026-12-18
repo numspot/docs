@@ -1,0 +1,89 @@
+---
+title: Supprimer une route table
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Supprimer une route table
+
+Vous pouvez supprimer une [route table](/fr/docs/network-v2/route-tables/concepts/) (table de routage) d'un space lorsque vous n'en avez plus besoin.
+
+:::warning
+La route table par défaut d'un [VPC](/fr/docs/network-v2/vpc/concepts/) ne peut pas être supprimée : la requête renvoie `409`.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/route-tables/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Route Tables." },
+    { img: "/img/walkthrough/network-v2/route-tables/01-list.png", text: "Depuis la liste des route tables, ouvrez le menu « Actions » de la route table à supprimer, puis cliquez sur « Supprimer »." },
+    { img: "/img/walkthrough/network-v2/route-tables/06-delete-modal.png", text: "Saisissez le nom de la Route Table pour confirmer, puis cliquez sur « Supprimer définitivement ». La suppression est définitive." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Route tables**.
+
+3. Dans la liste des route tables, ouvrez le menu **Actions** de la Route Table à supprimer, puis cliquez sur **Supprimer**. La fenêtre **Suppression d'une Route Table** apparaît.
+
+4. Saisissez le nom de la route table dans le champ « Nom de la Route Table ».
+
+5. Cliquez sur **Supprimer définitivement**. La suppression est définitive.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/routeTables/{routeTableId}` permet de supprimer la route table dont l'identifiant est donné en paramètre de chemin `routeTableId`.
+
+La suppression est asynchrone : la requête renvoie `202` avec l'état actuel de la route table et une `statusUrl` à interroger. Interrogez la requête `GET /network/spaces/{spaceId}/routeTables/{routeTableId}` jusqu'à ce qu'elle renvoie `404` pour confirmer que la suppression est terminée.
+
+Les [subnets](/fr/docs/network-v2/subnets/concepts/) qui référençaient la route table supprimée reviennent à la route table par défaut du VPC.
+
+### Exemple de réponse
+
+```json
+{
+  "id": "019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "rt-egress",
+  "isDefault": false,
+  "subnetIds": [
+    "cdc-mistral-pod"
+  ],
+  "routes": [
+    {
+      "id": "019b3c4f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
+      "destination": "10.2.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ],
+  "status": "ACTIVE",
+  "tags": [
+    {
+      "key": "role",
+      "value": "egress"
+    }
+  ],
+  "createdAt": "2026-12-05T13:00:00Z",
+  "updatedAt": "2026-12-05T13:20:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+}
+```
+
+    </TabItem>
+</Tabs>

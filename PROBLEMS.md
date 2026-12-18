@@ -88,6 +88,15 @@ The PR #32 dependency security sweep (merged 2026-10-27) cleared all 81 `yarn au
 
 None of these is lintable today; item 2 may graduate to an automated guard once the scheduled audit job exists.
 
+## Doc linter CLI — EN/FR same-slug pairs dedup silently (not lintable)
+
+Passing an EN page and its FR mirror to `node linter/cli.js` in one call (e.g. `node linter/cli.js docs/docs/network-v2/concepts.mdx i18n/fr/docusaurus-plugin-content-docs/current/docs/network-v2/concepts.mdx`) deduplicates the pair silently: the JSON output and the summary report **one file linted** (the FR path), and a violation on the other file would be masked. Reproduced in the 2026-12-17 network-v2 scopes session (SDD ledger of the plan `2026-12-17-network-v2-scopes.md`).
+
+Rules:
+
+- **Lint an EN file and its FR mirror in two separate calls** — verify each result individually (`--json` reports `totalFiles: 1` when a pair dedups, which is the tell).
+- A future CLI improvement would warn when the reported files are fewer than the paths passed; until then, trust only per-file runs.
+
 ## Never commit the worktree `node_modules` symlink (not lintable)
 
 Two documentation PRs failed CI with `EEXIST: file already exists, mkdir /home/runner/work/docs/docs/node_modules` on `yarn install --frozen-lockfile`. Root cause: previewing the branches through git worktrees, each worktree had `node_modules` symlinked to the main checkout's directory — and a `git add -A` run while amending swept that symlink into the commit. On CI, `actions/checkout` recreated the symlink before yarn ran; `yarn install` then failed to create the directory. The `.gitignore` pattern (`node_modules/`, with a trailing slash) matches directories but **not symlinks**, which is why the guard never fired.

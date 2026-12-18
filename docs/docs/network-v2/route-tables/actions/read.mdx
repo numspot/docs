@@ -1,0 +1,118 @@
+---
+title: Read a route table
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Read a route table
+
+You can get information about one or more [route tables](/docs/network-v2/route-tables/concepts/) of a space, such as the [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) they belong to, the [subnets](/docs/network-v2/subnets/concepts/) associated with them, their routes or their status.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-tables/01-list.png", text: "From the left-hand side menu, click Network → Route Tables: the list shows the default table, the routes and the associated subnets of each Route Table." },
+    { img: "/img/walkthrough/en/network-v2/route-tables/03-detail.png", text: "Click the name of a route table to open its detail page: the “Overview” tab shows its information and its associated subnets." },
+    { img: "/img/walkthrough/en/network-v2/route-tables/04-routes.png", text: "The “Routes” tab lists the routes of the route table." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Route tables**. The list shows the ID, the name, the VPC, the default table, the routes, the associated subnets and the status of each route table.
+
+3. Click the name of a route table to open its detail page. The **Overview** tab shows the information of the route table and its associated subnets; the **Routes** tab lists its routes.
+
+
+</TabItem>
+    <TabItem value="API" label="API" default>
+
+## API {#tabhead-api}
+
+### List the route tables of a space
+
+The `GET /network/spaces/{spaceId}/routeTables` request lets you list all the route tables of the space whose ID is given as the `spaceId` path parameter. Optionally, list only the route tables of a given VPC by passing its identifier in the `vpcId` query parameter.
+
+**Example response**
+
+```json
+{
+  "items": [
+    {
+      "id": "019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+      "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+      "name": "rt-egress",
+      "isDefault": false,
+      "subnetIds": [
+        "vpc-demo-pod",
+        "vpc-demo-vm"
+      ],
+      "routes": [
+        {
+          "id": "019b3c4e-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
+          "destination": "10.1.0.0/16",
+          "nextHop": "10.0.0.1"
+        }
+      ],
+      "status": "ACTIVE",
+      "tags": [
+        {
+          "key": "role",
+          "value": "egress"
+        }
+      ],
+      "createdAt": "2026-12-05T13:00:00Z",
+      "updatedAt": "2026-12-05T13:05:00Z"
+    }
+  ]
+}
+```
+
+### Read a single route table
+
+The `GET /network/spaces/{spaceId}/routeTables/{routeTableId}` request lets you retrieve the information of the route table whose ID is given as the `routeTableId` path parameter.
+
+**Example response**
+
+```json
+{
+  "id": "019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "rt-egress",
+  "isDefault": false,
+  "subnetIds": [
+    "vpc-demo-pod",
+    "vpc-demo-vm"
+  ],
+  "routes": [
+    {
+      "id": "019b3c4e-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
+      "destination": "10.1.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ],
+  "status": "ACTIVE",
+  "tags": [
+    {
+      "key": "role",
+      "value": "egress"
+    }
+  ],
+  "createdAt": "2026-12-05T13:00:00Z",
+  "updatedAt": "2026-12-05T13:05:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>

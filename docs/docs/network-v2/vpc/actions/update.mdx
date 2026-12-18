@@ -1,0 +1,70 @@
+---
+title: Update a VPC
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-07
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Update a VPC
+
+You can update the tags of a VPC (Virtual Private Cloud) in a space.
+
+:::warning
+Only `tags` can be modified: the `name` and the CIDR block of a VPC cannot be changed after its creation.
+:::
+
+<Tabs>
+    <TabItem value="API" label="API" default>
+
+## API {#tabhead-api}
+
+The `PUT /network/spaces/{spaceId}/vpcs/{vpcId}` request lets you update the tags of the VPC whose ID is given as the `vpcId` path parameter.
+
+The update is asynchronous: the request returns `202` with the current state of the VPC and a `statusUrl` to poll until the new tags are applied.
+
+### Example request
+
+```json
+{
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "acme"
+    }
+  ]
+}
+```
+
+### Example response
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "vpc-demo",
+  "cidr": "172.16.0.0/12",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "acme"
+    }
+  ],
+  "status": "READY",
+  "createdAt": "2026-12-05T10:15:30Z",
+  "updatedAt": "2026-12-05T10:25:10Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcs/01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+    </TabItem>
+</Tabs>

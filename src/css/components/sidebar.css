@@ -218,6 +218,12 @@ a.menu__link[href*="/getting-started"]::before {
   -webkit-mask-image: url(../../../static/img/sidebar/network.svg);
   mask-image: url(../../../static/img/sidebar/network.svg);
 }
+/* The multi-region section reuses the same icon as the deprecated one
+   (consistent, zero asset): only the pastille tells them apart. */
+.section-title.network-v2 > div > a::before {
+  -webkit-mask-image: url(../../../static/img/sidebar/network.svg);
+  mask-image: url(../../../static/img/sidebar/network.svg);
+}
 .section-title.iam > div > a::before {
   -webkit-mask-image: url(../../../static/img/sidebar/iam.svg);
   mask-image: url(../../../static/img/sidebar/iam.svg);
@@ -289,6 +295,60 @@ html[lang="en-US"] .theme-doc-sidebar-item-category-level-1.group-head-services:
 }
 html[lang="en-US"] .theme-doc-sidebar-item-category-level-1.group-head-governance::before {
   content: "Management & governance";
+}
+
+/* ----- Deprecated pastille (the mono-region Networking section) -----
+   The category className from _category_.json lands on the
+   li.theme-doc-sidebar-item-category-level-1. The section icon occupies
+   a::before and the caret has its own element, so a::after is free for the
+   pastille — a small muted chip (token-driven, no dedicated asset), in the
+   radius/letter-spacing house style of .new-badge (src/css/components/badges.css).
+   The content is injected via CSS, so it is localized through the <html> lang. */
+.theme-doc-sidebar-item-category-level-1.category-deprecated > div > a::after {
+  content: "déprécié";
+  display: inline-block;
+  margin-left: var(--ns-space-2);
+  padding: 1px 8px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--ns-radius-full);
+  font-size: 10px;
+  font-weight: var(--ns-font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+html[lang="en-US"] .theme-doc-sidebar-item-category-level-1.category-deprecated > div > a::after {
+  content: "deprecated";
+}
+
+/* ----- New pastille (the multi-region Networking section) -----
+   The category className from _category_.json lands on the li. Infima
+   renders the category caret in the anchor's own ::after (no .menu__caret
+   element in this version), so a::after is NOT free: the pastille lives
+   on the label span inside the anchor. Chip in the house style of the
+   deprecated pastille, but in the success green (--ns-success) — the only
+   green of the Numspot palette (src/css/tokens/base.css). A dedicated
+   -sidebar class keeps the .new-badge component styles away from the li.
+   The content is injected via CSS, so it is localized through the <html> lang. */
+.theme-doc-sidebar-item-category-level-1.new-badge-sidebar > div > a > span::after {
+  content: "nouveau";
+  display: inline-block;
+  margin-left: var(--ns-space-2);
+  padding: 1px 8px;
+  border-radius: var(--ns-radius-full);
+  font-size: 10px;
+  font-weight: var(--ns-font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ns-obsidienne);
+  background: var(--ns-success);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+html[lang="en-US"] .theme-doc-sidebar-item-category-level-1.new-badge-sidebar > div > a > span::after {
+  content: "new";
 }
 
 /* Sidebar mobile (navbar-sidebar) */

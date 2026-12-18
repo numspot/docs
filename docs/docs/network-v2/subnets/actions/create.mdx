@@ -1,0 +1,95 @@
+---
+title: Create a subnet
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Create a subnet
+
+You can create a subnet inside a [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) to make IP (Internet Protocol) addresses from its address range available to your resources.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/subnets/01-list.png", text: "From the left-hand side menu, click Network → Subnets." },
+    { img: "/img/walkthrough/en/network-v2/subnets/01-list.png", text: "From the subnet list, click “Create a subnet”." },
+    { img: "/img/walkthrough/en/network-v2/subnets/02-create.png", text: "Select the VPC: each option shows the VPC name with its CIDR block." },
+    { img: "/img/walkthrough/en/network-v2/subnets/02-create.png", text: "Enter the subnet CIDR (for example 10.0.1.0/24) and keep the default region eu-west-2, then click “Create”." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Subnets**.
+
+3. On the subnet list page, click **Create a subnet**. The **Create a subnet** page appears.
+
+4. Select the VPC in which the subnet is created: each option shows the VPC name with its CIDR block.
+
+5. In the "Subnet CIDR" field, enter the IP address range of the subnet in CIDR format, for example `10.0.1.0/24`. It must be inside the CIDR block of the VPC. Keep the default region (`eu-west-2`).
+
+    :::info
+    The name of the subnet is generated automatically (`s-<id>`): the form has no name field.
+    :::
+
+6. Click **Create**. The subnet appears in the list with the status **Ready**.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `POST /network/spaces/{spaceId}/subnets` request lets you create a subnet in the space whose ID is given as the `spaceId` path parameter. The subnet is created inside the VPC designated by the `vpcId` request parameter.
+
+The creation is asynchronous: the request returns `202` with the subnet in the `PENDING` state and a `statusUrl` to poll. Poll the subnet until its status becomes `READY` or `FAILED`.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `name` | vpc-demo-pod | Name of the subnet. Unique within the VPC; lowercase letters, digits and hyphens; must start and end with a letter or digit; 63 characters maximum |
+| `vpcId` | 01957f50-2730-71f5-9ea9-d8fc3575443a | Identifier of the VPC in which the subnet is created |
+| cidr | 172.16.0.0/16 | IP address range of the subnet, in CIDR (Classless Inter-Domain Routing) notation; must be inside the CIDR block of the VPC |
+
+:::warning
+A subnet cannot be modified after its creation. If a subnet is misprovisioned, delete it and create a new one.
+:::
+
+### Example request
+
+```json
+{
+  "name": "vpc-demo-pod",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "cidr": "172.16.0.0/16"
+}
+```
+
+### Example response
+
+```json
+{
+  "id": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+  "name": "vpc-demo-pod",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "cidr": "172.16.0.0/16",
+  "status": "PENDING",
+  "createdAt": "2026-12-05T10:30:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/subnets/0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b"
+}
+```
+
+    </TabItem>
+</Tabs>

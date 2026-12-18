@@ -3,7 +3,20 @@ title: Options DHCP
 sidebar_label: À propos des options DHCP
 sidebar_position: 1
 draft: false
+last_update:
+  date: 2026-12-18
 ---
+
+:::warning
+
+**Cette documentation s'applique à la génération mono-région.** La nouvelle génération de
+spaces utilise Network (multi-région), une couche réseau totalement incompatible
+avec celle décrite ici. Pour les nouvelles ressources réseau ([VPC](/fr/docs/network-v2/vpc/concepts/),
+[subnets](/fr/docs/network-v2/subnets/concepts/), [NAT gateways](/fr/docs/network-v2/nat-gateways/concepts/),
+[VPC peerings](/fr/docs/network-v2/vpc-peerings/concepts/), [route tables](/fr/docs/network-v2/route-tables/concepts/)), consultez
+[Network (multi-région)](/fr/docs/network-v2/concepts/).
+
+:::
 
 import ActionsSummary from '@site/src/components/ActionsSummary';
 
@@ -63,8 +76,8 @@ Vous pouvez supprimer à tout moment un jeu d'options DHCP que vous avez créé,
 Le jeu d'options DHCP par défaut contient les paramètres suivants :
 
 - `domain-name-servers` : `OutscaleProvidedDNS` (serveur DNS intégré au réseau Numspot).
-- `domain-name` : le nom de domaine de votre Région, au format `<nom_région>.compute.internal`.
-  Par exemple, une VM avec l'adresse IP privée `10.0.1.5` dans la Région `eu-west-2` a pour nom d'hôte :
+- `domain-name` : le nom de domaine de votre région, au format `<nom_région>.compute.internal`.
+  Par exemple, une VM avec l'adresse IP privée `10.0.1.5` dans la région `eu-west-2` a pour nom d'hôte :
   `ip-10-0-1-5.eu-west-2.compute.internal`.
 
 :::warning

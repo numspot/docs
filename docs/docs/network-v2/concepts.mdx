@@ -1,0 +1,46 @@
+---
+title: Network (multi-region) - Concepts
+sidebar_label: About networking
+sidebar_position: 1
+draft: false
+last_update:
+  date: 2026-12-17
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# About networking
+
+<ActionsSummary />
+
+Network (multi-region) is the network layer of the new generation of spaces. It provides the resources needed to build private networks inside a space and to control how their traffic flows: a VPC (Virtual Private Cloud) isolates your resources in a dedicated address range, subnets segment this address range, NAT gateways provide outbound Internet access, VPC peerings connect the VPC of a space to each other, and route tables direct the traffic.
+
+## Two network generations
+
+Network (multi-region) resources and the resources of the mono-region spaces are two sealed, incompatible layers:
+
+- mono-region spaces re-expose the IaaS (Infrastructure as a Service) network API, documented in the [Networking section](/docs/network/vpc/concepts/);
+- Network (multi-region) resources live in the new generation of spaces and are completely incompatible with the mono-region network layer: a resource created in one layer is invisible to the other.
+
+The new generation of spaces hosts no compute or storage resources today: the only exception is Numspot Object Storage.
+
+## Resources
+
+| Resource | Description |
+| --- | --- |
+| [VPC](/docs/network-v2/vpc/concepts/) | An isolated virtual network dedicated to your account, created inside a space |
+| [Subnets](/docs/network-v2/subnets/concepts/) | IP (Internet Protocol) address segments that divide the address range of a VPC |
+| [NAT gateways](/docs/network-v2/nat-gateways/concepts/) | Managed outbound Internet access for the private subnets of a VPC |
+| [VPC peerings](/docs/network-v2/vpc-peerings/concepts/) | Bidirectional private connections between two VPC of a space |
+| [Route tables](/docs/network-v2/route-tables/concepts/) | The routes that direct the traffic leaving the subnets of a VPC |
+
+## Scopes
+
+A VPC is not scoped to a single region: it spans all the regions of its space. A subnet is scoped to one region and covers all the Availability Zones (AZ) of that region.
+
+<img src="/img/network-v2/vpc-subnet-scopes-en.svg" alt="Diagram of the scopes in a space: a VPC container spanning a Region A card and a Region B card, each holding a regional subnet that covers the AZ chips of its region" />
+
+*Scopes of the network resources in a space*
+
+## Availability
+
+The network API is rolling out progressively: availability per region and per space may vary.

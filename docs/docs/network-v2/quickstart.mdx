@@ -1,0 +1,121 @@
+---
+title: Quickstart
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-17
+---
+
+# Quickstart
+
+This quickstart creates your first network with Network (multi-region) in three requests: a VPC (Virtual Private Cloud), a subnet inside it, and a NAT gateway for outbound Internet access. You need a space of the new generation and its ID (`spaceId`).
+
+The VPC and the subnet are created asynchronously: each request returns `202` with the resource in the `PENDING` state and a `statusUrl` to poll until the status becomes `READY` (or `FAILED`). The NAT gateway is recorded at once: the request returns `201` with the NAT gateway in the `CREATING` state, and you poll it until the state becomes `AVAILABLE` (or `FAILED`).
+
+## With the console
+
+You can create the same resources from the Numspot console instead of the API:
+
+1. From the left-hand side menu, click **Network** → **VPC**, then click **Create a VPC**: enter the VPC name (optional) and its CIDR block, for example `172.16.0.0/12`, then click **Create**. A default route table is automatically created with the VPC.
+2. Click **Network** → **Subnets**, then **Create a subnet**: select the VPC, enter the subnet CIDR block, for example `172.16.0.0/16`, then click **Create**. The name of the subnet is generated automatically.
+3. (Optional) To give the workloads of your space an outbound Internet access, create a NAT gateway: click **Network** → **NAT gateways**, then **Create a NAT gateway**, enter a name and select the region of the public address to assign to the NAT gateway.
+
+Each step is detailed in the console walkthrough of the corresponding page: [Create a VPC](/docs/network-v2/vpc/actions/create/), [Create a subnet](/docs/network-v2/subnets/actions/create/) and [Create a NAT gateway](/docs/network-v2/nat-gateways/actions/create/).
+
+## 1. Create a VPC
+
+Create a [VPC](/docs/network-v2/vpc/concepts/) with the `POST /network/spaces/{spaceId}/vpcs` request. A default [route table](/docs/network-v2/route-tables/concepts/) is automatically created with the VPC.
+
+**Example request**
+
+```json
+{
+  "name": "vpc-demo",
+  "cidr": "172.16.0.0/12"
+}
+```
+
+**Example response**
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "vpc-demo",
+  "cidr": "172.16.0.0/12",
+  "status": "PENDING",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcs/01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+## 2. Create a subnet
+
+Create a [subnet](/docs/network-v2/subnets/concepts/) inside the VPC with the `POST /network/spaces/{spaceId}/subnets` request: the subnet draws its address range from the address range of the VPC.
+
+**Example request**
+
+```json
+{
+  "name": "vpc-demo-pod",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "cidr": "172.16.0.0/16"
+}
+```
+
+**Example response**
+
+```json
+{
+  "id": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+  "name": "vpc-demo-pod",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "cidr": "172.16.0.0/16",
+  "status": "PENDING",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/subnets/0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b"
+}
+```
+
+## 3. Create a NAT gateway
+
+Create a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) for the space with the `POST /network/spaces/{spaceId}/natGateways` request: the gateway takes a public IPv4 address from the stock of the chosen region.
+
+**Example request**
+
+```json
+{
+  "name": "nat-demo",
+  "region": "rbx"
+}
+```
+
+**Example response**
+
+```json
+{
+  "id": "2ac25e67-15b7-5959-b16a-d4732f214814",
+  "name": "nat-demo",
+  "region": "rbx",
+  "address": "203.0.113.10",
+  "bandwidth": {
+    "ingressMbps": 500,
+    "egressMbps": 500
+  },
+  "state": "CREATING",
+  "createdAt": "2026-12-10T10:00:00Z"
+}
+```
+
+Poll the `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` request until the state of the NAT gateway becomes `AVAILABLE` (or `FAILED`).
+
+## What you have
+
+You have created a first network:
+
+- the VPC `vpc-demo` (172.16.0.0/12), with its default route table;
+- the subnet `vpc-demo-pod` (172.16.0.0/16);
+- the NAT gateway of the space, with one public address, for outbound Internet access.
+
+To go further, see the concepts page of each resource:
+
+- [About VPC](/docs/network-v2/vpc/concepts/)
+- [About subnets](/docs/network-v2/subnets/concepts/)
+- [About NAT gateways](/docs/network-v2/nat-gateways/concepts/)

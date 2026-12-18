@@ -39,6 +39,7 @@ const SERVICE_TRANSLATIONS = {
   'Object Storage': 'Object Storage',
   'Plateforme IA Mistral': 'Mistral AI Platform',
   PostgreSQL: 'PostgreSQL',
+  'Réseau (multi-région)': 'Network (multi-region)',
   Réseau: 'Network',
   Ressources: 'Resources',
   'Secret Manager': 'Secret Manager',

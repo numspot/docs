@@ -1,0 +1,71 @@
+---
+title: Supprimer un subnet
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Supprimer un subnet
+
+Vous pouvez supprimer un subnet (sous-réseau) d'un space lorsque vous n'en avez plus besoin.
+
+:::warning
+La suppression d'un subnet est irréversible.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/subnets/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Sous-réseaux." },
+    { img: "/img/walkthrough/network-v2/subnets/01-list.png", text: "Depuis la liste des subnets, ouvrez le menu « Actions » du subnet à supprimer, puis cliquez sur « Supprimer »." },
+    { img: "/img/walkthrough/network-v2/subnets/03-delete-modal.png", text: "Saisissez le nom du subnet pour confirmer, puis cliquez sur « Supprimer définitivement ». La suppression est définitive." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Sous-réseaux**.
+
+3. Dans la liste des subnets, ouvrez le menu **Actions** du subnet à supprimer, puis cliquez sur **Supprimer**. La fenêtre **Suppression d'un subnet** apparaît.
+
+4. Saisissez le nom du subnet dans le champ « Nom du subnet ».
+
+5. Cliquez sur **Supprimer définitivement**. La suppression est définitive.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/subnets/{subnetId}` permet de supprimer le subnet dont l'identifiant est donné en paramètre de chemin `subnetId`.
+
+La suppression est asynchrone : la requête renvoie `202` avec l'état actuel du subnet et une `statusUrl` à interroger. Les valeurs d'état d'un subnet ne comportent pas d'état de suppression : la réponse montre donc toujours le subnet tel qu'il était au moment de la requête. Interrogez la requête `GET /network/spaces/{spaceId}/subnets/{subnetId}` jusqu'à ce qu'elle renvoie `404` pour confirmer que la suppression est terminée.
+
+### Exemple de réponse
+
+```json
+{
+  "id": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+  "name": "cdc-mistral-pod",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "cidr": "172.16.0.0/16",
+  "gateway": "172.16.0.1",
+  "status": "READY",
+  "createdAt": "2026-12-05T10:30:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/subnets/0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b"
+}
+```
+
+    </TabItem>
+</Tabs>

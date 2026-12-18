@@ -1,0 +1,57 @@
+---
+title: VPC - Concepts
+sidebar_label: About VPC
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# About VPC
+
+<ActionsSummary />
+
+A [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) is an isolated virtual network that you create inside a space. It is dedicated to your account: the resources you deploy inside it communicate over a private address range that is not reachable from the Internet.
+
+Each VPC is identified by a unique `id` and carries the following information:
+
+- `name`: the name of the VPC, unique;
+- cidr: the IP (Internet Protocol) address range of the VPC, in CIDR (Classless Inter-Domain Routing) notation;
+- `tags`: custom key-value tags attached to the VPC;
+- `status`: the current provisioning state of the VPC;
+- `createdAt` and `updatedAt`: the creation and last-update timestamps of the VPC.
+
+## CIDR block
+
+When you create a VPC, you must specify an IP address range in CIDR notation. This range defines the address space from which the subnets of the VPC draw their own ranges. The IP address range must be part of the RFC 1918 private ranges, which consist of the following three blocks:
+
+* 10.0.0.0/8 (10.0.0.0 to 10.255.255.255);
+* 172.16.0.0/12 (172.16.0.0 to 172.31.255.255);
+* 192.168.0.0/16 (192.168.0.0 to 192.168.255.255).
+
+These ranges are reserved for private use and are not routable on the Internet. For more information, see the [RFC 1918 documentation](https://tools.ietf.org/html/rfc1918).
+
+:::warning
+You cannot modify the CIDR block of a VPC after its creation. If your VPC is too small, create a larger one and migrate your resources.
+:::
+
+## Default route table
+
+A default route table is automatically created with the VPC. It holds the LOCAL route, which directs the traffic destined to the VPC itself, and it is used by the subnets that do not have an explicit [route table](/docs/network-v2/route-tables/concepts/).
+
+## Status values
+
+A VPC is always in one of the following states:
+
+| Status | Description |
+| --- | --- |
+| `PENDING` | The creation has been accepted; provisioning has not started yet |
+| `PROVISIONING` | The network resources are being created |
+| `READY` | All resources are provisioned and the VPC is operational |
+| `FAILED` | The provisioning failed |
+| `DELETING` | The VPC is being deleted |
+
+## Traffic control
+
+Traffic control is not part of the initial network API surface: no traffic-filtering mechanism is exposed at the VPC level yet.

@@ -1,0 +1,105 @@
+---
+title: Attach targets to a NAT gateway
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Attach targets to a NAT gateway
+
+A [NAT gateway](/docs/network-v2/nat-gateways/concepts/) gives its targets outbound access to the Internet behind its public address. You attach targets to the gateway with [attachments](/docs/network-v2/nat-gateways/concepts/): a target is a [subnet](/docs/network-v2/subnets/concepts/), a [VPC](/docs/network-v2/vpc/concepts/) — for all its subnets, those created later included — or a managed Kubernetes cluster, for its nodes. A target has one gateway at most.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: add console screenshots (1440x931) and validate the exact steps and button labels against the new console. */}
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **NAT gateways**.
+
+3. Open the NAT gateway whose targets you want to manage. The gateway detail shows the targets attached to it.
+
+4. To attach a target, choose its type — subnet, VPC or Kubernetes cluster — then select the target of the space to attach. The attachment is recorded at once.
+
+5. To detach a target, detach it from the list of targets of the gateway. The outbound traffic of the target leaves again as it did before the attachment.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### List the targets of a NAT gateway
+
+The `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments` request lets you list the targets attached to the NAT gateway whose ID is given as the `natGatewayId` path parameter.
+
+The list is not paginated: it returns the subnets, then the VPCs, then the managed Kubernetes clusters, each in the order of their identifiers. A gateway attaches a bounded number of targets: at most 64 subnets, 16 VPCs and 16 clusters.
+
+The response contains the `items` field with the attachments and the `totalSize` field with the number of attachments of the gateway.
+
+**Example response**
+
+```json
+{
+  "items": [
+    {
+      "id": "5f0c7f0e-3f44-5a4e-9d0e-6b1d5e2c8a47",
+      "natGatewayId": "2ac25e67-15b7-5959-b16a-d4732f214814",
+      "type": "subnet",
+      "targetId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
+    }
+  ],
+  "totalSize": 1
+}
+```
+
+### Attach a target
+
+The `POST /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments` request lets you attach a target to the NAT gateway.
+
+| Request body field | Example value | Description |
+| --- | --- | --- |
+| `type` | subnet | Required. Type of target: `subnet`, `vpc` or `kubernetesCluster` |
+| `targetId` | `01957f50-2730-71f5-9ea9-d8fc3575443a` | Required. Identifier of the target in the space — of the subnet, of the VPC or of the managed Kubernetes cluster. 63 characters maximum |
+
+The request is synchronous: the attachment is recorded at once (`201`) and takes effect in the space afterwards. Its traffic to the Internet then leaves through the gateway, with the address of the gateway; the traffic to the private ranges is never changed.
+
+The request is safe to replay: attaching a target that the gateway already attaches returns the attachment, with `200`.
+
+**Example response**
+
+```json
+{
+  "id": "5f0c7f0e-3f44-5a4e-9d0e-6b1d5e2c8a47",
+  "natGatewayId": "2ac25e67-15b7-5959-b16a-d4732f214814",
+  "type": "subnet",
+  "targetId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+A few behaviors to know:
+
+- A target that does not exist in the space is accepted and takes effect when it exists.
+
+- A target that is reserved to the platform is rejected with `400`.
+
+- Attaching a target that another NAT gateway of the space attaches fails with `409` (`urn:numspot:errors#conflict`); the `dependencies` field then names that gateway. A subnet may be attached to one gateway while its VPC is attached to another: the subnet then leaves through its own gateway.
+
+### Detach a target
+
+The `DELETE /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments/{attachmentId}` request lets you detach the target of the attachment whose ID is given as the `attachmentId` path parameter. The `attachmentId` is returned when you attach the target.
+
+The request is synchronous and returns `204` with no body: the target is detached. Its traffic to the Internet then leaves as it did before it was attached; the gateway and its other attachments are unchanged. The target may then be attached to another gateway.
+
+| Status code | Description |
+| --- | --- |
+| `204` | The target is detached |
+| `404` | No attachment with this ID on the NAT gateway |
+
+    </TabItem>
+</Tabs>
