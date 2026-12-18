@@ -3,6 +3,8 @@ title: Supprimer un groupe de nœuds d'un cluster Kubernetes - Kubernetes manag�
 sidebar_label: Supprimer un groupe de nœuds d'un cluster Kubernetes
 sidebar_position: 8
 draft: false
+last_update:
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -62,5 +64,26 @@ HTTP/1.1 204 No Content
 ```
 
     [Voir la spécification complète](/openapi/#tag/kubernetes/DELETE/kubernetes/spaces/{spaceId}/clusters/{clusterId}/nodePools/{nodePoolId})
+</TabItem>
+
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    Pour supprimer un groupe de nœuds avec Terraform, retirez son bloc de ressource `numspot_kubernetes_nodepool` de votre configuration, puis appliquez la modification :
+
+    ```bash
+    terraform apply
+    ```
+
+    Pour supprimer uniquement ce groupe de nœuds sans toucher au reste de la configuration, ciblez sa ressource (remplacez `gpu_pool` par le libellé de votre ressource `numspot_kubernetes_nodepool`, tel que défini dans [Ajouter un groupe de nœuds à un cluster Kubernetes](/docs/managed-services/kubernetes/actions/nodepools-add/)) :
+
+    ```bash
+    terraform destroy -target=numspot_kubernetes_nodepool.gpu_pool
+    ```
+
+    :::tip
+    Assurez-vous de disposer de la permission IAM requise : `kubernetes.cluster.update`. Consultez la [documentation Terraform Numspot](https://registry.terraform.io/providers/numspot/numspot/latest/docs/resources/kubernetes_nodepool) pour plus de détails.
+    :::
 </TabItem>
 </Tabs>

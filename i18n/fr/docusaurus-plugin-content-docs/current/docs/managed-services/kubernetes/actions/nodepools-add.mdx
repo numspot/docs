@@ -3,6 +3,8 @@ title: Ajouter un groupe de nœuds à un cluster Kubernetes - Kubernetes managé
 sidebar_label: Ajouter un groupe de nœuds à un cluster Kubernetes
 sidebar_position: 6
 draft: false
+last_update:
+  date: 2026-12-17
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -29,7 +31,7 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
   steps={[
     { img: "/img/walkthrough/k8s/nodepool-00-list.png", text: "Depuis le menu latéral gauche, cliquez sur Services Managés → Kubernetes.", hotspot: { x: 0, y: 0.3556, w: 0.194, h: 0.0543 } },
     { img: "/img/walkthrough/k8s/nodepool-00-list.png", text: "Depuis Services managés → Kubernetes, cliquez sur l'ID du cluster auquel vous souhaitez ajouter un groupe de nœuds.", hotspot: { x: 0.24, y: 0.3737, w: 0.2, h: 0.0593 } },
-    { img: "/img/walkthrough/k8s/nodepool-01-details.png", text: "Sur la page de détails du cluster, dans la section « Node pools », cliquez sur « Créer ».", hotspot: { x: 0.8837, y: 0.6399, w: 0.0663, h: 0.0494 } },
+    { img: "/img/walkthrough/k8s/nodepool-01-details.png", text: "Sur la page de détails du cluster, dans la section « node pools », cliquez sur « Créer ».", hotspot: { x: 0.8837, y: 0.6399, w: 0.0663, h: 0.0494 } },
     { img: "/img/walkthrough/k8s/nodepool-02-top.png", text: "Nommez le node pool, choisissez la zone de disponibilité et le type de nodes (avec ou sans GPU).", hotspot: { x: 0.21, y: 0.14, w: 0.45, h: 0.82 } },
     { img: "/img/walkthrough/k8s/nodepool-03-bottom.png", text: "Choisissez le type et la taille du volume système, activez éventuellement l'autoscaling (ou fixez le nombre de nodes), puis cliquez sur « Créer ».", hotspot: { x: 0.7316, y: 0.9012, w: 0.0438, h: 0.0494 } },
   ]}
@@ -86,6 +88,12 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
     Si vous ne souhaitez pas activer l'autoscaling, renseignez simplement le nombre de nodes nécessaires - compris entre 1 et 20.
 
 
+### Taints
+
+    ![Taints du groupe de nœuds Kubernetes](/img/console/managed-services/kubernetes/fr-input-create-nodepool-taints.png)
+
+    Dès que vous sélectionnez un type de node [GPU](/docs/compute/gpu/concept), la Console active **Configure taints** et pré-remplit le taint `nvidia.com/gpu:NoSchedule`. Vous pouvez ajouter d'autres taints à côté ; chaque taint est une clé, une valeur optionnelle et un effet (`NoSchedule` ou `PreferNoSchedule`). Consultez [Réserver des node pools GPU avec des taints](/docs/managed-services/kubernetes/guides/gpu-node-pools/) pour savoir quand les utiliser.
+
 ### Création du groupe de nœuds
 
     Pour finaliser la création du groupe de nœuds, cliquez sur le bouton **Créer**.
@@ -105,12 +113,19 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
     {
       "name": "worker-nodepool-new",
       "availabilityZone": "eu-west-2a",
-      "nodeProfile": "large",
+      "nodeProfile": "gpu-medium",
       "replicas": 3,
       "autoscaling": {
         "min": 2,
         "max": 10
       },
+      "taints": [
+        {
+          "key": "nvidia.com/gpu",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
       "rootDisk": {
         "size": 100,
         "iops": 5000,
@@ -126,13 +141,21 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
       "id": "nodepool-003-e29b-41d4-a716",
       "name": "worker-nodepool-new",
       "availabilityZone": "eu-west-2a",
-      "nodeProfile": "large",
+      "nodeProfile": "gpu-medium",
       "replicas": 3,
+      "replicasAvailable": 3,
       "rootDisk": {
         "size": 100,
         "iops": 5000,
         "type": "enterprise"
       },
+      "taints": [
+        {
+          "key": "nvidia.com/gpu",
+          "value": "",
+          "effect": "NoSchedule"
+        }
+      ],
       "status": {
         "state": "CREATING",
         "message": "NodePool is being provisioned"
@@ -141,5 +164,74 @@ Cette action nécessite les permissions IAM (Identity and Access Management) sui
     ```
 
     [Voir la spécification complète](/openapi/#tag/kubernetes/POST/kubernetes/spaces/{spaceId}/clusters/{clusterId}/nodePools)
+</TabItem>
+
+<TabItem value="terraform" label="Terraform">
+
+## Terraform {#tabhead-terraform}
+
+    Pour ajouter un groupe de nœuds à un cluster Kubernetes avec Terraform, utilisez la ressource `numspot_kubernetes_nodepool` (les taints sont disponibles depuis la version 2.0.0 du provider) :
+
+    ```hcl
+    resource "numspot_kubernetes_nodepool" "gpu_pool" {
+      cluster_id        = numspot_kubernetes_cluster.cluster.id
+      name              = "worker-nodepool-new"
+      availability_zone = "eu-west-2a"
+      node_profile      = "gpu-medium"
+      replicas          = 3
+
+      autoscaling = {
+        min = 2
+        max = 10
+      }
+
+      root_disk = {
+        size = 100
+        iops = 5000
+        type = "enterprise"
+      }
+
+      taints = [
+        {
+          key    = "nvidia.com/gpu"
+          effect = "NoSchedule"
+        }
+      ]
+    }
+    ```
+
+### Paramètres clés
+
+    | Paramètre           | Description                                                                                                                                  | Exemple                 |
+    | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+    | `cluster_id`        | ID du cluster qui reçoit le groupe de nœuds.                                                                                                 | `"550e8400-…"`          |
+    | `name`              | Nom du groupe de nœuds : lettres minuscules, chiffres, tirets et underscores, commençant et finissant par une lettre ou un chiffre.          | `"worker-nodepool-new"` |
+    | `availability_zone` | Zone de disponibilité du groupe de nœuds.                                                                                                    | `"eu-west-2a"`          |
+    | `node_profile`      | Type de nœud, par exemple `small`, `medium`, `large`, `xlarge`, ou un profil GPU de `gpu-xsmall` à `gpu-xlarge`.                             | `"gpu-medium"`          |
+    | `replicas`          | Nombre de nœuds.                                                                                                                             | `3`                     |
+    | autoscaling         | Facultatif. Nombres minimum et maximum de nœuds.                                                                                             | `{ min = 2, max = 10 }` |
+    | `root_disk`         | Volume système : taille en Gio, IOPS et type.                                                                                                | Voir le bloc ci-dessus. |
+    | `taints`            | Facultatif. Jusqu'à 4 taints, chacun avec une `key`, une `value` facultative et un `effect` (`NoSchedule` ou `PreferNoSchedule`).            | Voir le bloc ci-dessus. |
+
+    Aucun de ces paramètres n'est modifiable sur place : en modifier un, `taints` compris, conduit Terraform à remplacer le groupe de nœuds. L'attribut `replicas_available` indique le nombre de nœuds disponibles. Consultez [Réserver des node pools GPU avec des taints](/docs/managed-services/kubernetes/guides/gpu-node-pools/) pour savoir quand utiliser les taints.
+
+### Étapes suivantes
+
+    1. **Initialiser Terraform** :
+       ```bash
+       terraform init
+       ```
+    2. **Appliquer la configuration** :
+       ```bash
+       terraform apply
+       ```
+
+    :::tip
+    Assurez-vous de disposer de la permission IAM requise :
+
+    - `kubernetes.cluster.update`
+
+    Consultez la [documentation Terraform Numspot](https://registry.terraform.io/providers/numspot/numspot/latest/docs/resources/kubernetes_nodepool) pour plus de détails.
+    :::
 </TabItem>
 </Tabs>
