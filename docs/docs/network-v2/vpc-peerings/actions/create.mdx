@@ -1,0 +1,102 @@
+---
+title: Create a VPC peering
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Create a VPC peering
+
+You can create a [VPC peering](/docs/network-v2/vpc-peerings/concepts/) to connect two [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) of a space and let their resources communicate over private IP addresses.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/vpc-peerings/01-list.png", text: "From the left-hand side menu, click Network → VPC Peerings." },
+    { img: "/img/walkthrough/en/network-v2/vpc-peerings/01-list.png", text: "From the VPC peering list, click “Create a VPC peering”." },
+    { img: "/img/walkthrough/en/network-v2/vpc-peerings/02-create.png", text: "Select the initiator VPC and the remote VPC: each option shows the VPC name with its CIDR block." },
+    { img: "/img/walkthrough/en/network-v2/vpc-peerings/02-create.png", text: "Optionally enter a VPC peering name, then click “Create”." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **VPC peerings**.
+
+3. On the VPC peering list page, click **Create a VPC peering**. The **Create a VPC peering** page appears.
+
+4. Select the initiator VPC and the remote VPC.
+
+5. In the "VPC peering name" field, enter a name for the VPC peering (optional).
+
+6. Click **Create**. The VPC peering appears in the list with the status **Active**.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `POST /network/spaces/{spaceId}/vpcPeerings` request lets you create a peering between the two VPC whose identifiers are given as the `vpcId1` and `vpcId2` request parameters.
+
+The creation is asynchronous: the request returns `202` with the VPC peering in the `PENDING` state and a `statusUrl` to poll. Poll the VPC peering until its status becomes `ACTIVE` or `FAILED`.
+
+The peering is bidirectional: it establishes L3 connectivity between both VPC. However, no routes are added automatically: you must create explicit routes in the [route tables](/docs/network-v2/route-tables/concepts/) of both VPC to direct traffic through the peering.
+
+The peering ID is deterministic: the two VPC names are sorted alphabetically and joined with `--` (for example `cdc-another--cdc-mistral`); the API `id` returned in responses remains a UUID.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `vpcId1` | 01957f50-2730-71f5-9ea9-d8fc3575443a | Identifier of the first VPC of the peering |
+| `vpcId2` | 0197c8de-4f2a-7b3c-9d1e-2f3a4b5c6d7e | Identifier of the second VPC of the peering |
+| `tags` | env=prod | Optional. Custom key-value tags attached to the VPC peering |
+
+### Example request
+
+```json
+{
+  "vpcId1": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "vpcId2": "0197c8de-4f2a-7b3c-9d1e-2f3a4b5c6d7e",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ]
+}
+```
+
+### Example response
+
+```json
+{
+  "id": "019a1b2c-3d4e-7f5a-8b9c-0d1e2f3a4b5c",
+  "vpcId1": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "vpcId2": "0197c8de-4f2a-7b3c-9d1e-2f3a4b5c6d7e",
+  "status": "PENDING",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ],
+  "createdAt": "2026-12-05T12:00:00Z",
+  "updatedAt": "2026-12-05T12:00:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcPeerings/019a1b2c-3d4e-7f5a-8b9c-0d1e2f3a4b5c"
+}
+```
+
+    </TabItem>
+</Tabs>

@@ -11,6 +11,26 @@
       ]
     },
     {
+      "service": "Network (multi-region)",
+      "status": "changed",
+      "date": "2026-12-17",
+      "title": "Network (multi-region): VPC and subnet scopes described",
+      "description": "The About networking page now describes the scopes of the network resources: a VPC is not scoped to a single region and spans all the regions of its space, while a subnet is scoped to one region and covers all the Availability Zones (AZ) of that region, with a diagram of the VPC-region-subnet hierarchy.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
+      "service": "Network (multi-region)",
+      "status": "added",
+      "date": "2026-12-14",
+      "title": "Network (multi-region): console screens documented for the network resources",
+      "description": "The action pages of the new network generation now include a Console tab with a step-by-step walkthrough: creating, reading and deleting VPC, subnets, NAT gateways, route tables and VPC peerings, adding routes and managing the subnets associated with a route table, with a console path in the quickstart.",
+      "components": [
+        "console"
+      ]
+    },
+    {
       "service": "Container Registry",
       "status": "removed",
       "date": "2026-12-12",
@@ -46,6 +66,16 @@
       "date": "2026-12-11",
       "title": "Push images guide: registry URL format, authentication and tag format",
       "description": "New step-by-step guide to authenticate and push container images to the Container Registry: exact registry endpoint URL format (reg-<registry ID prefix>.space-<space ID prefix>.hcp.<zone>.numspot.com), administrator password retrieval, docker login, image tag format (<registry-host>/<project>/<image>:<tag>), push and pull verification, blob upload modes (chunked vs monolithic) and troubleshooting for login failures, endpoint warm-up after creation and the unexpected EOF error. The same release corrects the registry endpoint pattern used across the registry guides (registry-<registryId>.hcp.<zone>.numspot.com): the updated guides now refer to a <registry-host> placeholder documented in the new guide, the registry status/update action pages show the real host shape, and the malformed eu-west-2 example is removed from the replication guide.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
+      "service": "Network (multi-region)",
+      "status": "added",
+      "date": "2026-12-05",
+      "title": "Network (multi-region): documentation of the new network generation",
+      "description": "A new Network (multi-region) section documents the network resources of the new generation of spaces: VPCs, subnets, NAT gateways, VPC peerings and route tables, with a quickstart guide. This network layer is fully incompatible with that of the mono-region spaces; the existing Networking section is now marked as applying to the mono-region network.",
       "components": [
         "docs"
       ]
@@ -180,6 +210,16 @@
       ]
     },
     {
+      "service": "PostgreSQL",
+      "status": "changed",
+      "date": "2026-10-19",
+      "title": "Delete a PostgreSQL cluster page aligned with the console",
+      "description": "The Delete a PostgreSQL cluster action page now reflects the current console: the confirmation dialog (\"Delete cluster\") asks to type the cluster name in the \"Name of cluster\" field and confirms with \"Delete permanently\", and on the cluster details page the delete action lives in the ⋮ menu. A step-by-step console walkthrough was added to the English page and all console screenshots were refreshed.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "IAM",
       "status": "changed",
       "date": "2026-10-16",
@@ -196,16 +236,6 @@
       "date": "2026-10-15",
       "title": "Default administrator username documented",
       "description": "The Container Registry pages now surface the default administrator account: the username is fixed to admin and cannot be changed, only the password is generated and retrieved through the dedicated action, and resetting the password does not change the username.",
-      "components": [
-        "docs"
-      ]
-    },
-    {
-      "service": "PostgreSQL",
-      "status": "changed",
-      "date": "2026-10-19",
-      "title": "Delete a PostgreSQL cluster page aligned with the console",
-      "description": "The Delete a PostgreSQL cluster action page now reflects the current console: the confirmation dialog (\"Delete cluster\") asks to type the cluster name in the \"Name of cluster\" field and confirms with \"Delete permanently\", and on the cluster details page the delete action lives in the ⋮ menu. A step-by-step console walkthrough was added to the English page and all console screenshots were refreshed.",
       "components": [
         "docs"
       ]

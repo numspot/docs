@@ -1,0 +1,105 @@
+---
+title: Attacher des cibles à une NAT gateway
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Attacher des cibles à une NAT gateway
+
+Une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/) donne à ses cibles un accès Internet sortant derrière son adresse publique. Vous attachez des cibles à la gateway par des [attachments](/fr/docs/network-v2/nat-gateways/concepts/) : une cible est un [subnet](/fr/docs/network-v2/subnets/concepts/), un [VPC](/fr/docs/network-v2/vpc/concepts/) — pour tous ses subnets, ceux créés plus tard inclus — ou un [cluster Kubernetes](/fr/docs/managed-services/kubernetes/concepts) managé, pour ses nœuds. Une cible a une gateway au maximum.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: add console screenshots (1440x931) and validate the exact steps and button labels against the new console. */}
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **NAT gateways**.
+
+3. Ouvrez la NAT gateway dont vous voulez gérer les cibles. Le détail de la gateway affiche les cibles qui lui sont attachées.
+
+4. Pour attacher une cible, choisissez son type — subnet, VPC ou cluster Kubernetes — puis sélectionnez la cible du space à attacher. L'attachment est enregistré immédiatement.
+
+5. Pour détacher une cible, détachez-la de la liste des cibles de la gateway. Le trafic sortant de la cible repart comme avant l'attachement.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Lister les cibles d'une NAT gateway
+
+La requête `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments` permet de lister les cibles attachées à la NAT gateway dont l'identifiant est donné en paramètre de chemin `natGatewayId`.
+
+La liste n'est pas paginée : elle renvoie les subnets, puis les VPC, puis les clusters Kubernetes managés, chacun dans l'ordre de leurs identifiants. Une gateway attache un nombre limité de cibles : au plus 64 subnets, 16 VPC et 16 clusters.
+
+La réponse contient le champ `items` avec les attachments et le champ `totalSize` avec le nombre d'attachments de la gateway.
+
+**Exemple de réponse**
+
+```json
+{
+  "items": [
+    {
+      "id": "5f0c7f0e-3f44-5a4e-9d0e-6b1d5e2c8a47",
+      "natGatewayId": "2ac25e67-15b7-5959-b16a-d4732f214814",
+      "type": "subnet",
+      "targetId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
+    }
+  ],
+  "totalSize": 1
+}
+```
+
+### Attacher une cible
+
+La requête `POST /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments` permet d'attacher une cible à la NAT gateway.
+
+| Paramètre du corps de requête | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `type` | subnet | Obligatoire. Type de cible : `subnet`, `vpc` ou `kubernetesCluster` |
+| `targetId` | `01957f50-2730-71f5-9ea9-d8fc3575443a` | Obligatoire. Identifiant de la cible dans le space — du subnet, du VPC ou du cluster Kubernetes managé. 63 caractères maximum |
+
+La requête est synchrone : l'attachment est enregistré immédiatement (`201`) et prend effet dans le space ensuite. Le trafic de la cible vers Internet sort alors par la gateway, avec l'adresse de la gateway ; le trafic vers les plages privées n'est jamais modifié.
+
+La requête est rejouable sans risque : attacher une cible que la gateway attache déjà renvoie l'attachment, avec `200`.
+
+**Exemple de réponse**
+
+```json
+{
+  "id": "5f0c7f0e-3f44-5a4e-9d0e-6b1d5e2c8a47",
+  "natGatewayId": "2ac25e67-15b7-5959-b16a-d4732f214814",
+  "type": "subnet",
+  "targetId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+Quelques comportements à connaître :
+
+- Une cible qui n'existe pas dans le space est acceptée et prend effet quand elle existe.
+
+- Une cible réservée à la plateforme est rejetée avec `400`.
+
+- Attacher une cible qu'une autre NAT gateway du space attache échoue avec `409` (`urn:numspot:errors#conflict`) ; le champ `dependencies` nomme alors cette gateway. Un subnet peut être attaché à une gateway tandis que son VPC est attaché à une autre : le subnet sort alors par sa propre gateway.
+
+### Détacher une cible
+
+La requête `DELETE /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments/{attachmentId}` permet de détacher la cible de l'attachment dont l'identifiant est donné en paramètre de chemin `attachmentId`. L'`attachmentId` est renvoyé quand vous attachez la cible.
+
+La requête est synchrone et renvoie `204` sans corps : la cible est détachée. Son trafic vers Internet repart ensuite comme avant son attachement ; la gateway et ses autres attachments restent inchangés. La cible peut alors être attachée à une autre gateway.
+
+| Code de statut | Description |
+| --- | --- |
+| `204` | La cible est détachée |
+| `404` | Aucun attachment avec cet identifiant sur la NAT gateway |
+
+    </TabItem>
+</Tabs>

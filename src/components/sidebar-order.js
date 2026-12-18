@@ -5,7 +5,10 @@
  * the ordering — see linter/tests/sidebar-order.test.js.
  *
  * Menu entries are sorted with highlighted entries first, then alphabetical
- * (Intl.Collator pinned to "fr" for deterministic builds). Two levels only:
+ * (Intl.Collator pinned to "fr" for deterministic builds), with two
+ * exceptions: fixed relative pins on two level-0 entries (see
+ * PINNED_LEVEL0_ORDER) and on the level-1 children of a section whose
+ * reading order is fixed (see PINNED_LEVEL1_ORDER). Two levels only:
  *  - level 0: top-level entries (Compute, Network…) — sorted WITHIN their
  *    visual group, so the group labels ("Ressources & outils", "Nos
  *    services", "Management & gouvernance") keep separating contiguous
@@ -46,13 +49,39 @@ const HIGHLIGHTED_SIDEBAR_ENTRIES = new Set([
   'compute/vms',
 ]);
 
+// Level-0 entries pinned to a fixed relative order (owner decision,
+// 2026-12-14): the deprecated mono-region Networking keeps its place and
+// the multi-region Network section sits directly under it. Alphabetically
+// "Network" < "Networking", so the pair needs an explicit pin.
+const PINNED_LEVEL0_ORDER = ['network', 'network-v2'];
+
+// Level-1 children pinned to a fixed relative order within their parent
+// (user decision, 2026-12-16): the multi-region Networking section is read
+// as a progression — About, Quickstart, then the resources — instead of
+// alphabetically. Map of level-0 parent key → pinned child keys (last id /
+// folder segment, same convention as HIGHLIGHTED_SIDEBAR_ENTRIES level-1
+// keys, without the parent prefix). Children absent from the list keep the
+// default rules, after the pinned ones when both pinned.
+const PINNED_LEVEL1_ORDER = {
+  'network-v2': [
+    'concepts',
+    'quickstart',
+    'vpc',
+    'subnets',
+    'route-tables',
+    'public-ips',
+    'nat-gateways',
+    'vpc-peerings',
+  ],
+};
+
 // Visual groups, in render order. Each group stays a contiguous block and
 // its entries are sorted within the group. The first group's head is pinned:
 // OpenAPI (explicit sidebars.ts item, first in the DOM) carries the
 // "Ressources & outils" label, so group 0 needs no marker.
 const SIDEBAR_GROUPS = [
   ['terraform', 'glossary', 'support', 'faq', 'changelog'],
-  ['managed-services', 'compute', 'network', 'storage', 'connectivity'],
+  ['managed-services', 'compute', 'network', 'network-v2', 'storage', 'connectivity'],
   ['iam', 'catalog', 'inventory'],
 ];
 
@@ -251,6 +280,23 @@ function isHighlighted(item, ctx) {
  * @returns {number}
  */
 function compareEntries(a, b, ctx) {
+  // Fixed relative pins, each with the same two guards:
+  //  - the right level only (level 0: no parentKey; level 1: a parent whose
+  //    key is pinned in PINNED_LEVEL1_ORDER);
+  //  - BOTH keys pinned: a pinned-vs-unpinned pair falls through to the
+  //    default rules below.
+  if (ctx.parentKey === undefined) {
+    const indexA = PINNED_LEVEL0_ORDER.indexOf(keyOf(a, ctx));
+    const indexB = PINNED_LEVEL0_ORDER.indexOf(keyOf(b, ctx));
+    if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+  } else {
+    const pinned = PINNED_LEVEL1_ORDER[ctx.parentKey];
+    if (pinned) {
+      const indexA = pinned.indexOf(keyOf(a, ctx));
+      const indexB = pinned.indexOf(keyOf(b, ctx));
+      if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+    }
+  }
   const highlightDelta =
     (isHighlighted(a, ctx) ? 0 : 1) - (isHighlighted(b, ctx) ? 0 : 1);
   if (highlightDelta !== 0) return highlightDelta;
@@ -311,6 +357,8 @@ function sortSidebarEntries(items, docs, highlighted = HIGHLIGHTED_SIDEBAR_ENTRI
 module.exports = {
   EXTERNAL_SIDEBAR_LINKS,
   HIGHLIGHTED_SIDEBAR_ENTRIES,
+  PINNED_LEVEL0_ORDER,
+  PINNED_LEVEL1_ORDER,
   SIDEBAR_GROUPS,
   GROUP_HEAD_CLASS,
   injectSidebarLinks,

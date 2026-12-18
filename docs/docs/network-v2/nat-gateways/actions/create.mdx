@@ -1,0 +1,96 @@
+---
+title: Create a NAT gateway
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Create a NAT gateway
+
+You can create a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) to give the workloads of your space outbound access to the Internet behind one public IPv4 address. The gateway is created for the [space](/docs/network-v2/concepts/) and takes a public address from the stock of the chosen region.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: re-add the Walkthrough with new console screenshots (1440x931) — the old screenshots show the previous form (VPC selection + "High availability" tick), which no longer exists. */}
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **NAT gateways**.
+
+3. On the NAT gateway list page, click **Create a NAT gateway**. The **Create a NAT gateway** page appears.
+
+4. In the "NAT gateway name" field, enter a name for the NAT gateway. It must be unique among the NAT gateways of the space.
+
+5. Select the region of the public address to assign to the NAT gateway.
+
+6. (Optional) Adjust the ingress and egress bandwidth of the address (default: 500 Mbps each).
+
+7. Click **Create**. The NAT gateway appears in the list with the state **Creating**. When the deployment completes, its state becomes **Available** (or **Failed** if the creation fails).
+
+The NAT gateway is created for the space: it is not attached to a VPC. To direct the traffic of your workloads through it, attach your subnets, [VPCs](/docs/network-v2/vpc/concepts/) or Kubernetes clusters to it with [attachments](/docs/network-v2/nat-gateways/actions/attach/).
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `POST /network/spaces/{spaceId}/natGateways` request lets you create a NAT gateway for the space whose ID is given as the `spaceId` path parameter. The gateway takes a public IPv4 address from the stock of the chosen region: it is not a reservation of the space, it cannot be released on its own, and it is released when the gateway is deleted.
+
+The gateway is recorded at once and the request returns `201` with the NAT gateway in the `CREATING` state. Poll `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` until the state becomes `AVAILABLE` or `FAILED`.
+
+The name is unique among the NAT gateways of the space and makes the request safe to replay: the same request returns the gateway it created, with `200`.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `name` | default | Required. Name of the NAT gateway, unique among the NAT gateways of the space. Lowercase letters, digits and hyphens; must start and end with a letter or digit; 63 characters maximum. The names that start with `numspot-` are reserved to the platform |
+| `region` | rbx | Required. Region of the public address taken from the stock. It is independent from the regions enabled in the space: it must be one of the regions returned by `GET /network/spaces/{spaceId}/publicIpRegions` |
+| `bandwidth` | 500/500 | Optional. Ingress and egress bandwidth of the address, in Mbps (default: 500 Mbps in each direction). It is a ceiling, not an engagement |
+
+### Example request
+
+```json
+{
+  "name": "default",
+  "region": "rbx"
+}
+```
+
+### Example response
+
+```json
+{
+  "id": "2ac25e67-15b7-5959-b16a-d4732f214814",
+  "name": "default",
+  "region": "rbx",
+  "address": "203.0.113.10",
+  "bandwidth": {
+    "ingressMbps": 500,
+    "egressMbps": 500
+  },
+  "state": "CREATING",
+  "createdAt": "2026-12-10T10:00:00Z"
+}
+```
+
+### Errors
+
+| Status | When |
+| --- | --- |
+| `400` | The region is not one of the regions returned by `GET /network/spaces/{spaceId}/publicIpRegions`, or the name starts with `numspot-` |
+| `404` | The space does not exist |
+| `409` | A NAT gateway of the space already has this name with another region or bandwidth, or a gateway with this name is being deleted; or the region has no free address (`urn:numspot:errors#public_ip_pool_exhausted`) |
+
+### The default route is not created automatically
+
+Creating a NAT gateway does not automatically add a default route to your route tables. To direct the outbound traffic of your workloads through the NAT gateway, create an explicit route in the desired [route table](/docs/network-v2/route-tables/concepts/), with `0.0.0.0/0` as the destination and the NAT gateway as the target: `0.0.0.0/0 → natGateway:{natGatewayId}`.
+
+    </TabItem>
+</Tabs>

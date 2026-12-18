@@ -1,0 +1,70 @@
+---
+title: Modifier un VPC
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-07
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Modifier un VPC
+
+Vous pouvez modifier les tags d'un VPC (Virtual Private Cloud) d'un space.
+
+:::warning
+Seuls les `tags` sont modifiables : le `name` et le bloc CIDR d'un VPC ne peuvent pas être modifiés après sa création.
+:::
+
+<Tabs>
+    <TabItem value="API" label="API" default>
+
+## API {#tabhead-api}
+
+La requête `PUT /network/spaces/{spaceId}/vpcs/{vpcId}` permet de modifier les tags du VPC dont l'identifiant est donné en paramètre de chemin `vpcId`.
+
+La modification est asynchrone : la requête renvoie `202` avec l'état actuel du VPC et une `statusUrl` à interroger jusqu'à ce que les nouveaux tags soient appliqués.
+
+### Exemple de requête
+
+```json
+{
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "mistral"
+    }
+  ]
+}
+```
+
+### Exemple de réponse
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "cdc-mistral",
+  "cidr": "172.16.0.0/12",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "mistral"
+    }
+  ],
+  "status": "READY",
+  "createdAt": "2026-12-05T10:15:30Z",
+  "updatedAt": "2026-12-05T10:25:10Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcs/01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+    </TabItem>
+</Tabs>

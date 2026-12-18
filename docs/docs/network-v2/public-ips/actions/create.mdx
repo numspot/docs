@@ -1,0 +1,89 @@
+---
+title: Reserve a public IP
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Reserve a public IP
+
+You can [reserve a public IP](/docs/network-v2/public-ips/concepts/) for a [space](/docs/network-v2/concepts/): the reservation gives the space one public IPv4 address of the chosen region, with a bandwidth ceiling. The address is not routed until a service of the space uses it.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: re-add the Walkthrough with new console screenshots (1440x931) — no screenshot exists for this page yet; verify the button and field labels with the new console. */}
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Public IPs**.
+
+3. On the public IP list page, click **Reserve a public IP**. The **Reserve a public IP** page appears.
+
+4. In the "Name" field, enter a name for the reservation. It must be unique among the reservations of the space.
+
+5. Select the region of the public address to reserve.
+
+6. (Optional) Adjust the ingress and egress bandwidth of the address (default: 500 Mbps each).
+
+7. Click **Reserve**. The reservation appears in the list with the state **Reserved**.
+
+The address is reserved for the space. It is not routed until a service of the space uses it, such as a [NAT gateway](/docs/network-v2/nat-gateways/actions/create/) taking an address from the stock.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `POST /network/spaces/{spaceId}/publicIps` request lets you reserve a public IP for the space whose ID is given as the `spaceId` path parameter. The request is synchronous: it returns the reservation once the address is taken from the stock of the region.
+
+The name is unique in the space and makes the request safe to replay: the same request returns the reservation it created, with `200` instead of `201`.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `name` | egress | Required. Name of the reservation, unique among the reservations of the space. Lowercase letters, digits and hyphens; must start and end with a letter or digit; 63 characters maximum |
+| `region` | rbx | Required. Region of the public address. It is independent from the regions enabled in the space: it must be one of the regions returned by `GET /network/spaces/{spaceId}/publicIpRegions` |
+| `bandwidth` | 500/500 | Optional. Ingress and egress bandwidth of the address, in Mbps (default: 500 Mbps in each direction). It is a ceiling, not a commitment |
+
+### Example request
+
+```json
+{
+  "name": "egress",
+  "region": "rbx"
+}
+```
+
+### Example response
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "egress",
+  "address": "203.0.113.10",
+  "region": "rbx",
+  "bandwidth": {
+    "ingressMbps": 500,
+    "egressMbps": 500
+  },
+  "state": "RESERVED",
+  "createdAt": "2026-12-09T10:00:00Z"
+}
+```
+
+### Errors
+
+| Status | When |
+| --- | --- |
+| `400` | The region is not one of the regions returned by `GET /network/spaces/{spaceId}/publicIpRegions` (`urn:numspot:errors#invalid_request`) |
+| `409` | A reservation of the space already has this name with another region or bandwidth (`urn:numspot:errors#conflict`); or the region has no free address (`urn:numspot:errors#public_ip_pool_exhausted`) |
+
+    </TabItem>
+</Tabs>

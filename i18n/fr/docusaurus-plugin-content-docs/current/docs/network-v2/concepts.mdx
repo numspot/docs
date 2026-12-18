@@ -1,0 +1,46 @@
+---
+title: Network (multi-région) - Concepts
+sidebar_label: À propos de Network (multi-région)
+sidebar_position: 1
+draft: false
+last_update:
+  date: 2026-12-17
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# À propos de Network (multi-région)
+
+<ActionsSummary />
+
+Network (multi-région) est la couche réseau de la nouvelle génération de spaces. Elle fournit les ressources nécessaires pour construire des réseaux privés au sein d'un space et pour contrôler la circulation de leur trafic : un VPC (Virtual Private Cloud) isole vos ressources dans une plage d'adresses dédiée, les subnets (sous-réseaux) découpent cette plage d'adresses, les NAT gateways (passerelles nat) fournissent l'accès Internet sortant, les VPC peerings (appairages) connectent entre eux les VPC d'un space, et les route tables (tables de routage) dirigent le trafic.
+
+## Deux générations de réseau
+
+Les ressources Network (multi-région) et les ressources des spaces mono-région forment deux couches étanches et incompatibles :
+
+- les spaces mono-région réexposent l'API réseau IaaS (Infrastructure as a Service), documentée dans la [section Networking](/fr/docs/network/vpc/concepts/) ;
+- les ressources Network (multi-région) vivent dans la nouvelle génération de spaces et sont totalement incompatibles avec la couche réseau mono-région : une ressource créée dans une couche est invisible pour l'autre.
+
+La nouvelle génération de spaces n'héberge aujourd'hui aucune ressource de compute ou de stockage : la seule exception est Numspot Object Storage.
+
+## Ressources
+
+| Ressource | Description |
+| --- | --- |
+| [VPC](/fr/docs/network-v2/vpc/concepts/) | Un réseau virtuel isolé et dédié à votre compte, créé au sein d'un space |
+| [Subnets](/fr/docs/network-v2/subnets/concepts/) | Des segments d'adresses IP (Internet Protocol) qui divisent la plage d'adresses d'un VPC |
+| [NAT gateways](/fr/docs/network-v2/nat-gateways/concepts/) | Un accès Internet sortant géré pour les subnets privés d'un VPC |
+| [VPC peerings](/fr/docs/network-v2/vpc-peerings/concepts/) | Des connexions privées bidirectionnelles entre deux VPC d'un space |
+| [Route tables](/fr/docs/network-v2/route-tables/concepts/) | Les routes qui dirigent le trafic quittant les subnets d'un VPC |
+
+## Portées
+
+Un VPC n'est pas scopé sur une seule région : il s'étend à toutes les régions de son space. Un subnet est scopé sur une région et couvre toutes les zones de disponibilité (AZ) de cette région.
+
+<img src="/img/network-v2/vpc-subnet-scopes-fr.svg" alt="Schéma des portées dans un space : un conteneur VPC s'étendant sur une carte région A et une carte région B, contenant chacune un subnet régional qui couvre les AZ de sa région" />
+
+*Portées des ressources réseau dans un space*
+
+## Disponibilité
+
+L'API réseau est déployée progressivement : la disponibilité par région et par space peut varier.

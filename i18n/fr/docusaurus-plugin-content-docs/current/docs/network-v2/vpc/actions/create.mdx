@@ -1,0 +1,113 @@
+---
+title: Créer un VPC
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Créer un VPC
+
+Vous pouvez créer un VPC (Virtual Private Cloud) pour isoler vos ressources dans un réseau virtuel dédié à votre compte, au sein d'un space.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/vpc/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → VPC." },
+    { img: "/img/walkthrough/network-v2/vpc/01-list.png", text: "Depuis la liste des VPC, cliquez sur « Créer un VPC ».", hotspot: { x: 0.8982, y: 0.122, w: 0.0738, h: 0.0309 } },
+    { img: "/img/walkthrough/network-v2/vpc/02-create.png", text: "Saisissez le nom du VPC (facultatif) et sa plage IP au format CIDR, par exemple 172.16.0.0/12." },
+    { img: "/img/walkthrough/network-v2/vpc/02-create.png", text: "Cliquez sur « Créer ». Le VPC apparaît dans la liste avec le statut Prêt.", hotspot: { x: 0.8035, y: 0.9459, w: 0.0347, h: 0.0309 } },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **VPC**.
+
+3. Sur la page de liste des VPC, cliquez sur **Créer un VPC**. La page **Créer un VPC** apparaît.
+
+4. Dans le champ « Nom du VPC », saisissez un nom pour le VPC (facultatif).
+
+5. Dans le champ « CIDR du VPC », saisissez la plage d'adresses IP du VPC au format CIDR, par exemple `172.16.0.0/12`.
+    :::warning
+    Vous ne pouvez pas modifier le bloc CIDR d'un VPC après sa création.
+    :::
+
+6. Cliquez sur **Créer**. Le VPC apparaît dans la liste avec le statut **Prêt**.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `POST /network/spaces/{spaceId}/vpcs` permet de créer un VPC dans le space dont l'identifiant est donné en paramètre de chemin `spaceId`.
+
+La création est asynchrone : la requête renvoie `202` avec le VPC à l'état `PENDING` et une `statusUrl` à interroger. Interrogez le VPC jusqu'à ce que son état devienne `READY` ou `FAILED`.
+
+### Paramètres à renseigner
+
+| Paramètre | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `name` | cdc-mistral | Nom du VPC. Unique ; lettres minuscules, chiffres et tirets ; doit commencer et se terminer par une lettre ou un chiffre ; 63 caractères maximum |
+| cidr | 172.16.0.0/12 | Plage d'adresses IP (Internet Protocol) du VPC, en notation CIDR (Classless Inter-Domain Routing) ; doit faire partie des plages privées RFC 1918 |
+| `tags` | env=prod | Optionnel. Tags personnalisés de type clé-valeur attachés au VPC |
+
+:::warning
+Vous ne pouvez pas modifier le bloc CIDR d'un VPC après sa création.
+:::
+
+### Exemple de requête
+
+```json
+{
+  "name": "cdc-mistral",
+  "cidr": "172.16.0.0/12",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "mistral"
+    }
+  ]
+}
+```
+
+### Exemple de réponse
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "cdc-mistral",
+  "cidr": "172.16.0.0/12",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "mistral"
+    }
+  ],
+  "status": "PENDING",
+  "createdAt": "2026-12-05T10:15:30Z",
+  "updatedAt": "2026-12-05T10:15:30Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcs/01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+    </TabItem>
+</Tabs>

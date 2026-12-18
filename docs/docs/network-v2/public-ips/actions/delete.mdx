@@ -1,0 +1,59 @@
+---
+title: Release a public IP
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Release a public IP
+
+You can release a [public IP](/docs/network-v2/public-ips/concepts/) reservation of a space when you no longer need it: the space loses the address, which another space may get later.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: re-add the Walkthrough with a new console screenshot (1440x931) — no screenshot exists for this page yet; verify the button and field labels with the new console. */}
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Public IPs**.
+
+3. On the public IP list page, find the reservation to release.
+
+4. Click **Delete** on its row, then confirm. The reservation is released: the address goes back to the stock of the region.
+
+The reservations of the space can be released at any time. The addresses that the [NAT gateways](/docs/network-v2/nat-gateways/actions/delete/) of the space took for themselves cannot be released here: they are released when the gateway is deleted.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `DELETE /network/spaces/{spaceId}/publicIps/{publicIpId}` request lets you release the public IP whose ID is given as the `publicIpId` path parameter, in the space whose ID is given as the `spaceId` path parameter. The request is synchronous: when it succeeds, the reservation is released.
+
+The address goes back to the stock of the region: another space may get it later.
+
+### Example request
+
+```text
+DELETE /network/spaces/{spaceId}/publicIps/{publicIpId}
+```
+
+### Example response
+
+`204` — the reservation is released.
+
+### Errors
+
+| Status | When |
+| --- | --- |
+| `404` | The space or the public IP does not exist |
+| `409` | The address is the one of a NAT gateway: it is always in use, it is released with the gateway (`urn:numspot:errors#public_ip_in_use`) |
+
+    </TabItem>
+</Tabs>

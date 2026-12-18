@@ -1,0 +1,137 @@
+---
+title: Créer une route table
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Créer une route table
+
+Vous pouvez créer une [route table](/fr/docs/network-v2/route-tables/concepts/) (table de routage) dans un [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) pour contrôler le routage du trafic des [subnets](/fr/docs/network-v2/subnets/concepts/) qui lui sont associés.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/route-tables/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Route Tables." },
+    { img: "/img/walkthrough/network-v2/route-tables/01-list.png", text: "Depuis la liste des route tables, cliquez sur « Créer une Route Table »." },
+    { img: "/img/walkthrough/network-v2/route-tables/02-create.png", text: "Sélectionnez le VPC." },
+    { img: "/img/walkthrough/network-v2/route-tables/02-create.png", text: "(Facultatif) Cochez les subnets à associer : un subnet ne peut être associé qu'à une seule route table, les subnets déjà associés à une autre route table de ce VPC sont désactivés." },
+    { img: "/img/walkthrough/network-v2/route-tables/02-create.png", text: "Saisissez facultativement un nom de route table, puis cliquez sur « Créer »." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Route tables**.
+
+3. Sur la page de liste des route tables, cliquez sur **Créer une Route Table**. La page **Créer une Route Table** apparaît.
+
+4. Sélectionnez le VPC dans lequel la route table est créée.
+
+5. (Facultatif) Cochez les subnets à associer à la route table.
+
+    :::info
+    Un subnet ne peut être associé qu'à une seule route table : les subnets déjà associés à une autre route table de ce VPC sont désactivés.
+    :::
+
+6. Saisissez un nom pour la route table (facultatif), puis cliquez sur **Créer**. La route table apparaît dans la liste avec le statut **Active**.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `POST /network/spaces/{spaceId}/routeTables` permet de créer une route table dans le VPC désigné par le paramètre de requête `vpcId`, dans le space dont l'identifiant est donné en paramètre de chemin `spaceId`.
+
+La création est asynchrone : la requête renvoie `202` avec la route table à l'état `PENDING` et une `statusUrl` à interroger. Interrogez la route table jusqu'à ce que son état devienne `ACTIVE` ou `FAILED`.
+
+Chaque route table est créée avec une route LOCAL immuable, qui dirige le trafic destiné à une adresse IP comprise dans le bloc CIDR du VPC vers le VPC lui-même. Cette route ne peut être ni modifiée ni supprimée.
+
+### Paramètres à renseigner
+
+| Paramètre | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `name` | rt-egress | Nom de la route table. Unique au sein du VPC ; lettres minuscules, chiffres et tirets ; doit commencer et se terminer par une lettre ou un chiffre ; 63 caractères maximum |
+| `vpcId` | 01957f50-2730-71f5-9ea9-d8fc3575443a | Identifiant du VPC dans lequel la route table est créée |
+| `subnetIds` | cdc-mistral-pod | Optionnel. Subnets à associer à la route table |
+| `routes` | 10.1.0.0/16 → 10.0.0.1 | Optionnel. Routes initiales de la route table ; chaque route est une `destination` (CIDR) et un `nextHop` (adresse IP) |
+| `tags` | role=egress | Optionnel. Tags personnalisés de type clé-valeur attachés à la route table |
+
+### Exemple de requête
+
+```json
+{
+  "name": "rt-egress",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "subnetIds": [
+    "cdc-mistral-pod",
+    "cdc-mistral-vm"
+  ],
+  "routes": [
+    {
+      "destination": "10.1.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ],
+  "tags": [
+    {
+      "key": "role",
+      "value": "egress"
+    }
+  ]
+}
+```
+
+### Exemple de réponse
+
+```json
+{
+  "id": "019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "rt-egress",
+  "isDefault": false,
+  "subnetIds": [
+    "cdc-mistral-pod",
+    "cdc-mistral-vm"
+  ],
+  "routes": [
+    {
+      "id": "019b3c4e-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
+      "destination": "10.1.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ],
+  "status": "PENDING",
+  "tags": [
+    {
+      "key": "role",
+      "value": "egress"
+    }
+  ],
+  "createdAt": "2026-12-05T13:00:00Z",
+  "updatedAt": "2026-12-05T13:00:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+}
+```
+
+### Destinations des routes
+
+Hors route par défaut `0.0.0.0/0`, la destination d'une route ne doit pas chevaucher le bloc CIDR du VPC : le trafic destiné au VPC lui-même est traité par la route LOCAL immuable. Utilisez `0.0.0.0/0` comme destination pour créer la route par défaut, qui correspond à toutes les destinations.
+
+### Router le trafic via une NAT gateway
+
+Pour diriger le trafic sortant des subnets associés vers Internet via une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/), créez une route avec `0.0.0.0/0` comme destination et la NAT gateway comme next hop : `0.0.0.0/0 → natGateway:{natGatewayId}`.
+
+    </TabItem>
+</Tabs>

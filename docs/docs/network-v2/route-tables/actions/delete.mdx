@@ -1,0 +1,89 @@
+---
+title: Delete a route table
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Delete a route table
+
+You can delete a [route table](/docs/network-v2/route-tables/concepts/) from a space when you no longer need it.
+
+:::warning
+The default route table of a [VPC](/docs/network-v2/vpc/concepts/) cannot be deleted: the request returns `409`.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-tables/01-list.png", text: "From the left-hand side menu, click Network → Route Tables." },
+    { img: "/img/walkthrough/en/network-v2/route-tables/01-list.png", text: "From the route table list, open the “Actions” menu of the route table to delete, then click “Delete”." },
+    { img: "/img/walkthrough/en/network-v2/route-tables/06-delete-modal.png", text: "Type the route table name to confirm, then click “Delete permanently”. The deletion is permanent." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Route tables**.
+
+3. In the route table list, open the **Actions** menu of the route table to delete, then click **Delete**. The **Delete a route table** dialog appears.
+
+4. Type the route table name in the "Name of route table" field.
+
+5. Click **Delete permanently**. The deletion is permanent.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `DELETE /network/spaces/{spaceId}/routeTables/{routeTableId}` request lets you delete the route table whose ID is given as the `routeTableId` path parameter.
+
+The deletion is asynchronous: the request returns `202` with the current state of the route table and a `statusUrl` to poll. Poll the `GET /network/spaces/{spaceId}/routeTables/{routeTableId}` request until it returns `404` to confirm that the deletion is complete.
+
+The [subnets](/docs/network-v2/subnets/concepts/) that reference the deleted route table fall back to the default route table of the VPC.
+
+### Example response
+
+```json
+{
+  "id": "019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "rt-egress",
+  "isDefault": false,
+  "subnetIds": [
+    "vpc-demo-pod"
+  ],
+  "routes": [
+    {
+      "id": "019b3c4f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
+      "destination": "10.2.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ],
+  "status": "ACTIVE",
+  "tags": [
+    {
+      "key": "role",
+      "value": "egress"
+    }
+  ],
+  "createdAt": "2026-12-05T13:00:00Z",
+  "updatedAt": "2026-12-05T13:20:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+}
+```
+
+    </TabItem>
+</Tabs>

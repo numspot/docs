@@ -1,0 +1,56 @@
+---
+title: VPC peerings - Concepts
+sidebar_label: À propos des VPC peerings
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-07
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# À propos des VPC peerings
+
+<ActionsSummary />
+
+Un VPC peering (appairage) connecte deux [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) d'un space et établit une connexion privée bidirectionnelle entre eux : les ressources déployées dans chaque VPC peuvent joindre les ressources de l'autre VPC via des adresses IP privées, sans transiter par Internet.
+
+La connexion est établie entre exactement deux VPC, désignés par les paramètres `vpcId1` et `vpcId2` lors de la création. Les deux paramètres sont obligatoires.
+
+Chaque VPC peering est identifié par un `id` unique et porte les informations suivantes :
+
+- `vpcId1` : l'identifiant du premier VPC du peering ;
+- `vpcId2` : l'identifiant du second VPC du peering ;
+- `status` : l'état actuel du peering ;
+- `tags` : des tags personnalisés de type clé-valeur attachés au peering ;
+- `createdAt` et `updatedAt` : les horodatages de création et de dernière mise à jour du peering.
+
+## Une connexion bidirectionnelle
+
+Le peering établit une connectivité L3 dans les deux sens entre les deux VPC : une fois le peering `ACTIVE`, les ressources du premier VPC peuvent joindre les ressources du second VPC, et inversement. Un seul peering couvre les deux directions : vous n'avez pas besoin d'un peering par direction.
+
+## Un VPC appairé n'est pas un transit
+
+Les VPC peerings ne sont pas transitifs. Si le VPC A est appairé au VPC B, et le VPC B au VPC C, les ressources du VPC A ne peuvent pas joindre les ressources du VPC C à travers le VPC B : le trafic d'un peering ne traverse jamais un troisième VPC. Pour connecter le VPC A et le VPC C, créez un peering dédié entre eux.
+
+## Valeurs d'état
+
+Un VPC peering est toujours dans l'un des états suivants :
+
+| État | Description |
+| --- | --- |
+| `PENDING` | Le peering est en cours d'établissement |
+| `ACTIVE` | Le peering est opérationnel, la connectivité L3 est établie |
+| `FAILED` | L'établissement du peering a échoué |
+| `DELETING` | Le peering est en cours de suppression |
+
+## Les routes ne sont pas créées automatiquement
+
+Le peering n'ajoute aucune route de lui-même. Pour laisser le trafic circuler entre les deux VPC, ajoutez des routes explicites dans les [route tables](/fr/docs/network-v2/route-tables/concepts/) des deux VPC, afin que les plages de destination du VPC appairé pointent via le peering. Les routes du peering sont gérées dans les route tables de chaque VPC, comme toute autre route.
+
+## Un VPC peering n'est pas modifiable
+
+Un VPC peering est créé et supprimé : l'API ne propose aucun endpoint de modification pour les VPC peerings, et rien ne peut être changé après la création.
+
+:::warning
+Si un VPC peering ne correspond pas à vos besoins, supprimez-le et créez-en un nouveau avec les bons paramètres.
+:::

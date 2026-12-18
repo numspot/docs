@@ -345,10 +345,17 @@ build time by `src/components/sidebar-order.js`, consumed by the
    (level 1) — see the module. OpenAPI is pinned first by `sidebars.ts`
    (highlighting it would be a no-op) and its "Platform & Infrastructure" child
    is ordered manually in `sidebars.ts`.
-3. Visual groups ("Ressources & outils", "Nos services", "Management &
+3. **Pins** fix the relative order of a both-pinned pair (a pinned-vs-unpinned
+   pair falls through to the default rules above):
+   - level 0: `PINNED_LEVEL0_ORDER` — the deprecated mono-region Networking
+     sits directly above the multi-region section (owner decision,
+     2026-12-14);
+   - level 1: `PINNED_LEVEL1_ORDER` — map of level-0 key → pinned child keys,
+     e.g. the `network-v2` reading order (user decision, 2026-12-16).
+4. Visual groups ("Ressources & outils", "Nos services", "Management &
    gouvernance") stay contiguous blocks, sorted internally. Accueil and
    OpenAPI are pinned (explicit `sidebars.ts` items).
-4. Levels ≥ 2 keep their `sidebar_position` ordering — the managed-services
+5. Levels ≥ 2 keep their `sidebar_position` ordering — the managed-services
    in-service structure (Concepts → Actions → Guides → Versions et
    lifecycle) is preserved that way. At level 1, `managed-services/*` sorts
    like every other section; the mandated first position of its "Concepts"

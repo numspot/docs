@@ -1,0 +1,108 @@
+---
+title: Supprimer un VPC
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Supprimer un VPC
+
+Vous pouvez supprimer un VPC (Virtual Private Cloud) d'un space lorsque vous n'en avez plus besoin.
+
+La suppression est refusée tant que le VPC possède encore des sous-ressources attachées : les [subnets](/fr/docs/network-v2/subnets/concepts/), les [NAT gateways](/fr/docs/network-v2/nat-gateways/concepts/), les [VPC peerings](/fr/docs/network-v2/vpc-peerings/concepts/) et les [route tables](/fr/docs/network-v2/route-tables/concepts/) qui y sont attachés. Supprimez-les d'abord, puis supprimez le VPC.
+
+:::warning
+La suppression d'un VPC est irréversible.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/vpc/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → VPC." },
+    { img: "/img/walkthrough/network-v2/vpc/01-list.png", text: "Depuis la liste des VPC, ouvrez le menu « Actions » du VPC à supprimer, puis cliquez sur « Supprimer »." },
+    { img: "/img/walkthrough/network-v2/vpc/04-delete-modal.png", text: "Saisissez le nom du VPC pour confirmer, puis cliquez sur « Supprimer définitivement ». La suppression est définitive." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **VPC**.
+
+3. Dans la liste des VPC, ouvrez le menu **Actions** du VPC à supprimer, puis cliquez sur **Supprimer**. La fenêtre **Suppression d'un VPC** apparaît.
+
+4. Saisissez le nom du VPC dans le champ « Nom du VPC ».
+
+5. Cliquez sur **Supprimer définitivement**.
+    :::warning
+    La console refuse la suppression tant que le VPC possède encore des sous-ressources attachées. Supprimez-les d'abord.
+    :::
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/vpcs/{vpcId}` permet de supprimer le VPC dont l'identifiant est donné en paramètre de chemin `vpcId`.
+
+La suppression est asynchrone : la requête renvoie `202` avec l'état actuel du VPC et une `statusUrl` à interroger. Interrogez la requête `GET /network/spaces/{spaceId}/vpcs/{vpcId}` jusqu'à ce qu'elle renvoie `404` pour confirmer que la suppression est terminée.
+
+### Exemple de réponse
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "cdc-mistral",
+  "cidr": "172.16.0.0/12",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    },
+    {
+      "key": "tenant",
+      "value": "mistral"
+    }
+  ],
+  "status": "DELETING",
+  "createdAt": "2026-12-05T10:15:30Z",
+  "updatedAt": "2026-12-05T11:02:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcs/01957f50-2730-71f5-9ea9-d8fc3575443a"
+}
+```
+
+### Suppression refusée tant que des sous-ressources existent
+
+Un VPC ne peut pas être supprimé tant qu'il possède encore des sous-ressources attachées. Dans ce cas, la requête renvoie `409` avec la liste des dépendances qui bloquent la suppression :
+
+```json
+{
+  "type": "urn:numspot:errors#conflict",
+  "title": "Conflict",
+  "detail": "The request conflicts with the current state of the resource.",
+  "instance": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/vpcs/01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "dependencies": [
+    {
+      "resourceId": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+      "origin": "connectivity",
+      "resourceType": "subnet",
+      "detail": "The VPC cannot be deleted while this resource is attached."
+    }
+  ]
+}
+```
+
+Chaque dépendance indique l'identifiant de la ressource bloquante (`resourceId`), le service dont elle provient (`origin`), son type (`resourceType`) et une explication (`detail`). Supprimez les ressources bloquantes, puis envoyez à nouveau la requête de suppression.
+
+    </TabItem>
+</Tabs>

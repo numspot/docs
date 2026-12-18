@@ -1,0 +1,59 @@
+---
+title: Libérer une IP publique
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Libérer une IP publique
+
+Vous pouvez libérer la réservation d'une [IP publique](/fr/docs/network-v2/public-ips/concepts/) d'un space quand vous n'en avez plus besoin : le space perd l'adresse, qu'un autre space pourra obtenir plus tard.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: re-add the Walkthrough with a new console screenshot (1440x931) — no screenshot exists for this page yet; verify the button and field labels with the new console. */}
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **IP publiques**.
+
+3. Sur la page de la liste des IP publiques, trouvez la réservation à libérer.
+
+4. Cliquez sur **Supprimer** sur sa ligne, puis confirmez. La réservation est libérée : l'adresse retourne au stock de la région.
+
+Les réservations du space peuvent être libérées à tout moment. Les adresses que les [NAT gateways](/fr/docs/network-v2/nat-gateways/actions/delete/) du space ont prises pour elles ne peuvent pas être libérées ici : elles sont libérées quand la gateway est supprimée.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/publicIps/{publicIpId}` permet de libérer l'IP publique dont l'ID est donné en paramètre de chemin `publicIpId`, dans le space dont l'ID est donné en paramètre de chemin `spaceId`. La requête est synchrone : quand elle réussit, la réservation est libérée.
+
+L'adresse retourne au stock de la région : un autre space pourra l'obtenir plus tard.
+
+### Exemple de requête
+
+```text
+DELETE /network/spaces/{spaceId}/publicIps/{publicIpId}
+```
+
+### Exemple de réponse
+
+`204` — la réservation est libérée.
+
+### Erreurs
+
+| Statut | Quand |
+| --- | --- |
+| `404` | Le space ou l'IP publique n'existe pas |
+| `409` | L'adresse est celle d'une NAT gateway : elle est toujours utilisée, elle est libérée avec la gateway (`urn:numspot:errors#public_ip_in_use`) |
+
+    </TabItem>
+</Tabs>

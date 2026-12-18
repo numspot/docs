@@ -1,0 +1,71 @@
+---
+title: NAT gateways - Concepts
+sidebar_label: About NAT gateways
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-17
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# About NAT gateways
+
+<ActionsSummary />
+
+A NAT (Network Address Translation) gateway gives the workloads attached to it outbound access to the Internet behind one public IPv4 address: the workloads attached to the gateway send their traffic to it, which forwards it to the Internet. This address is the source address of the traffic of the space to the Internet.
+
+A NAT gateway belongs to a space, not to a single [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud). At creation time, you give it a name and a region: the gateway takes one public address of that region from the stock of the space, and the workloads to route through it are then attached as targets, by [attachment](#targets-and-attachments).
+
+Each NAT gateway is identified by a unique `id` and carries the following information:
+
+- `name`: the name of the NAT gateway, unique among the NAT gateways of the space;
+- `region`: the region of its public address;
+- `address`: its public IPv4 address — the source address of the traffic of the space to the Internet;
+- `bandwidth`: the ingress and egress bandwidth ceilings of the gateway;
+- `state`: the current provisioning state of the NAT gateway;
+- `createdAt`: the creation timestamp of the NAT gateway.
+
+## Targets and attachments
+
+A NAT gateway does not target a VPC at creation time. Instead, you attach targets of the space to the gateway: each attached target then sends its traffic to the Internet through the gateway, with the address of the gateway. The traffic to the private ranges is never changed.
+
+A target is one of:
+
+- a **subnet** of the space, of any of its VPCs;
+- a **VPC** of the space, for all its subnets, those created later included;
+- a **managed Kubernetes cluster** of the space, for its nodes.
+
+A target has one gateway at most: attaching a target that another NAT gateway of the space attaches fails with `409`. A subnet may be attached to one gateway while its VPC is attached to another: the subnet then leaves through its own gateway.
+
+A gateway attaches a bounded number of targets, so you can size the egress of a space by spreading its workloads over several gateways: at most 64 subnets, 16 VPCs and 16 managed Kubernetes clusters.
+
+## Public address and bandwidth
+
+The public address of a NAT gateway is taken from the stock of public addresses of the space: it is not a reservation of the space, it cannot be released on its own, and it is released when the gateway is deleted. The name of the address in the stock is the name of the gateway.
+
+The region of the address is mandatory and is independent from the regions enabled in the space: it must be one of the regions in which the public IP product is deployed, as returned by the `GET /network/spaces/{spaceId}/publicIpRegions` request. Creating a gateway whose address could not be taken from the stock of the region fails with `409` (`urn:numspot:errors#public_ip_pool_exhausted`).
+
+The bandwidth is a ceiling, not an engagement: the `ingressMbps` and `egressMbps` values cap the throughput of the gateway in each direction (default 500 Mbps).
+
+## Status values
+
+A NAT gateway is always in one of the following states:
+
+| State | Description |
+| --- | --- |
+| `CREATING` | The NAT gateway is being put in place |
+| `AVAILABLE` | The NAT gateway is in place and providing egress |
+| `FAILED` | The NAT gateway could not be put in place |
+| `DELETING` | The NAT gateway is being torn down |
+
+## Routing prerequisite
+
+Creating a NAT gateway does not automatically add a default route to the route tables of the space. For the private subnets to send their outbound traffic to the NAT gateway, you must create an explicit route in the desired [route table](/docs/network-v2/route-tables/concepts/), with `0.0.0.0/0` as the destination and the NAT gateway as the target: `0.0.0.0/0 → natGateway:{natGatewayId}`.
+
+## A NAT gateway cannot be modified
+
+A NAT gateway is created and deleted: the API does not offer any update endpoint for NAT gateways, and nothing can be changed after the creation — neither its name, nor its address, nor its bandwidth. Only its targets change, by attaching and detaching them.
+
+:::warning
+If a NAT gateway does not match your needs, delete it and create a new one with the correct settings.
+:::

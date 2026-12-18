@@ -1,0 +1,58 @@
+---
+title: Delete a NAT gateway
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-17
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Delete a NAT gateway
+
+You can delete a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) from your space when you no longer need it. The public address of the gateway is released when the deletion completes: it is not available again at once, it stays out of the stock of its region for some time.
+
+:::warning
+Deleting a NAT gateway is irreversible.
+:::
+
+:::info
+A NAT gateway cannot be modified after its creation: to use another region or another bandwidth, delete the NAT gateway and create a new one.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **NAT gateways**.
+
+3. In the NAT gateway list, open the **Actions** menu of the NAT gateway to delete, then click **Delete**. A confirmation dialog appears.
+
+4. Type the NAT gateway name in the confirmation field, then click **Delete permanently**. The NAT gateway is deleted, and its public address is released.
+
+    :::info
+    The deletion flow mirrors the one of the other network resources: the console asks for a strong confirmation by typing the name of the NAT gateway.
+    :::
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `DELETE /network/spaces/{spaceId}/natGateways/{natGatewayId}` request lets you delete the NAT gateway whose ID is given as the `natGatewayId` path parameter, from the space whose ID is given as the `spaceId` path parameter.
+
+The deletion is asynchronous: the request returns `202` without a response body, and the NAT gateway enters the `DELETING` state before it disappears. Poll the `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` request until it returns `404` to confirm that the deletion is complete.
+
+If the NAT gateway disappears as soon as the request is processed, the request returns `204` instead of `202`.
+
+The request is safe to replay: while the NAT gateway still exists, in the `DELETING` state, replaying it returns `202` again; once the NAT gateway is gone, it returns `404`.
+
+### Routes that target the NAT gateway
+
+The routes that reference the NAT gateway are not deleted: they transition to the `BLACKHOLE` state, and the traffic that matches them is dropped until you update or delete these [routes](/docs/network-v2/route-tables/concepts/).
+
+    </TabItem>
+</Tabs>

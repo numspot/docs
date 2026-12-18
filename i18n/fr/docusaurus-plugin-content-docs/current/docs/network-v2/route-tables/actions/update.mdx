@@ -1,0 +1,120 @@
+---
+title: Modifier une route table
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Modifier une route table
+
+Vous pouvez modifier les [subnets](/fr/docs/network-v2/subnets/concepts/) associés à une [route table](/fr/docs/network-v2/route-tables/concepts/) (table de routage), ses routes et ses tags.
+
+:::warning
+Les tableaux `subnetIds` et `routes` sont remplacés intégralement par les valeurs envoyées dans la requête : les subnets et les routes absents de la requête sont retirés. La route LOCAL immuable est préservée automatiquement.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/route-tables/04-routes.png", text: "Ouvrez la page de détail de la route table, puis sélectionnez l'onglet « Routes »." },
+    { img: "/img/walkthrough/network-v2/route-tables/04-routes.png", text: "Cliquez sur « + Ajouter une route »." },
+    { img: "/img/walkthrough/network-v2/route-tables/05-add-route.png", text: "Saisissez la destination au format CIDR (par exemple 0.0.0.0/0), choisissez le type de Next-Hop (Adresse IP, NAT Gateway ou VPC Peering), puis saisissez le Next-Hop." },
+    { img: "/img/walkthrough/network-v2/route-tables/05-add-route.png", text: "Confirmez : la route apparaît dans l'onglet Routes. Utilisez le lien « Gérer les sous-réseaux » de la page de détail pour modifier les subnets associés." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Route tables**, puis cliquez sur le nom de la route table à modifier.
+
+3. Dans l'onglet **Routes**, cliquez sur **+ Ajouter une route**. Le panneau **Ajouter une route** apparaît.
+
+4. Dans le champ « Destination », saisissez la destination au format CIDR, par exemple `0.0.0.0/0`.
+
+5. Dans le champ « Type de Next-Hop », choisissez le type de prochain saut : **Adresse IP**, **NAT Gateway** ou **VPC Peering**.
+
+6. Dans le champ « Next-Hop », saisissez l'adresse IP du prochain saut ou sélectionnez la ressource cible, puis validez. La route apparaît dans l'onglet **Routes**.
+
+7. Pour modifier les subnets associés à la route table, utilisez le lien **Gérer les sous-réseaux** de la page de détail.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `PUT /network/spaces/{spaceId}/routeTables/{routeTableId}` permet de modifier la route table dont l'identifiant est donné en paramètre de chemin `routeTableId`.
+
+La modification est asynchrone : la requête renvoie `202` avec l'état actuel de la route table et une `statusUrl` à interroger jusqu'à ce que les changements soient appliqués.
+
+La modification est partielle : seuls les champs envoyés dans la requête sont modifiés. Trois champs peuvent être modifiés :
+
+- `subnetIds` : remplace l'ensemble des subnets associés à la route table. Les subnets retirés de la liste reviennent à la route table par défaut du [VPC](/fr/docs/network-v2/vpc/concepts/) ;
+- `routes` : remplace toutes les routes de la route table. La route LOCAL immuable, qui dirige le trafic destiné au bloc CIDR du VPC vers le VPC lui-même, est préservée automatiquement ;
+- `tags` : les tags personnalisés de type clé-valeur attachés à la route table.
+
+Vous pouvez également promouvoir la route table comme route table par défaut de son VPC en définissant `isDefault` à `true` : la route table par défaut actuelle est rétrogradée. La route table par défaut est utilisée par les subnets qui n'ont pas de route table explicite.
+
+### Exemple de requête
+
+```json
+{
+  "subnetIds": [
+    "cdc-mistral-pod"
+  ],
+  "routes": [
+    {
+      "destination": "10.2.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ]
+}
+```
+
+Dans cet exemple, le subnet `cdc-mistral-vm` est retiré de la route table : il revient à la route table par défaut du VPC. La route `10.1.0.0/16 → 10.0.0.1` créée avec la route table est remplacée par la route de la requête.
+
+Pour diriger le trafic sortant des subnets associés vers Internet via une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/), remplacez les routes par une route dont la destination est `0.0.0.0/0` et dont le next hop cible la NAT gateway : `0.0.0.0/0 → natGateway:{natGatewayId}`.
+
+### Exemple de réponse
+
+```json
+{
+  "id": "019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "rt-egress",
+  "isDefault": false,
+  "subnetIds": [
+    "cdc-mistral-pod"
+  ],
+  "routes": [
+    {
+      "id": "019b3c4f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
+      "destination": "10.2.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ],
+  "status": "ACTIVE",
+  "tags": [
+    {
+      "key": "role",
+      "value": "egress"
+    }
+  ],
+  "createdAt": "2026-12-05T13:00:00Z",
+  "updatedAt": "2026-12-05T13:20:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+}
+```
+
+    </TabItem>
+</Tabs>

@@ -1,0 +1,90 @@
+---
+title: Consulter les IP publiques
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Consulter les IP publiques
+
+Vous pouvez obtenir des informations sur une ou plusieurs [IP publiques](/fr/docs/network-v2/public-ips/concepts/) d'un space, comme leur nom, leur adresse, leur région, leur bande passante ou leur état.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: re-add the Walkthrough with a new console screenshot (1440x931) — no screenshot exists for this page yet; verify the button and field labels with the new console. */}
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **IP publiques**. La liste affiche les adresses publiques du space avec leur nom, leur adresse, leur région et leur état, des réservations aux adresses que les [NAT gateways](/fr/docs/network-v2/nat-gateways/concepts/) du space ont prises pour elles.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Lister les IP publiques d'un space
+
+La requête `GET /network/spaces/{spaceId}/publicIps` permet de lister toutes les adresses publiques du space dont l'ID est donné en paramètre de chemin `spaceId` : ses réservations, et les adresses que ses NAT gateways ont prises pour elles. La liste est triée par adresse, de la plus basse à la plus haute, et paginée.
+
+| Paramètre de requête | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `page[size]` | 50 | Nombre d'IP publiques par page. 50 par défaut, 50 au plus |
+| `page[nextToken]` | | Jeton de la page à lire, pris dans le champ `nextPageToken` de la réponse précédente |
+
+La réponse contient le champ `items` avec les IP publiques de la page, le champ `nextPageToken` pour lire la page suivante (absent sur la dernière page) et le champ `totalSize` avec le nombre total d'IP publiques du space.
+
+**Exemple de réponse**
+
+```json
+{
+  "items": [
+    {
+      "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+      "name": "egress",
+      "address": "203.0.113.10",
+      "region": "rbx",
+      "bandwidth": {
+        "ingressMbps": 500,
+        "egressMbps": 500
+      },
+      "state": "RESERVED",
+      "createdAt": "2026-12-09T10:00:00Z"
+    }
+  ],
+  "totalSize": 1
+}
+```
+
+### Consulter une IP publique
+
+La requête `GET /network/spaces/{spaceId}/publicIps/{publicIpId}` permet de récupérer les informations de l'IP publique dont l'ID est donné en paramètre de chemin `publicIpId`.
+
+**Exemple de réponse**
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "egress",
+  "address": "203.0.113.10",
+  "region": "rbx",
+  "bandwidth": {
+    "ingressMbps": 500,
+    "egressMbps": 500
+  },
+  "state": "IN_USE",
+  "binding": {
+    "kind": "NAT_GATEWAY",
+    "name": "2ac25e67-15b7-5959-b16a-d4732f214814"
+  },
+  "createdAt": "2026-12-09T10:00:00Z"
+}
+```
+
+</TabItem>
+</Tabs>

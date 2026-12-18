@@ -1,0 +1,120 @@
+---
+title: Update a route table
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Update a route table
+
+You can update the [subnets](/docs/network-v2/subnets/concepts/) associated with a [route table](/docs/network-v2/route-tables/concepts/), its routes and its tags.
+
+:::warning
+The `subnetIds` and `routes` arrays are replaced entirely by the values sent in the request: the subnets and the routes absent from the request are removed. The immutable LOCAL route is preserved automatically.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-tables/04-routes.png", text: "Open the detail page of the route table, then select the “Routes” tab." },
+    { img: "/img/walkthrough/en/network-v2/route-tables/04-routes.png", text: "Click “Add a route”." },
+    { img: "/img/walkthrough/en/network-v2/route-tables/05-add-route.png", text: "Enter the destination in CIDR format (for example 0.0.0.0/0), choose the next hop type (IP address, NAT Gateway or VPC Peering), then enter the next hop." },
+    { img: "/img/walkthrough/en/network-v2/route-tables/05-add-route.png", text: "Confirm: the route appears in the Routes tab. Use the “Manage subnets” link on the detail page to change the associated subnets." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Route tables**, then click the name of the route table to update.
+
+3. In the **Routes** tab, click **Add a route**. The **Add a route** drawer appears.
+
+4. In the "Destination" field, enter the destination in CIDR format, for example `0.0.0.0/0`.
+
+5. In the "Next hop type" field, choose the type of the next hop: **IP address**, **NAT Gateway** or **VPC Peering**.
+
+6. In the "Next hop" field, enter the IP address of the next hop, or select the NAT gateway or the VPC peering to target, then confirm. The route appears in the **Routes** tab.
+
+7. To change the subnets associated with the route table, click **Manage subnets** on the detail page of the route table.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `PUT /network/spaces/{spaceId}/routeTables/{routeTableId}` request lets you update the route table whose ID is given as the `routeTableId` path parameter.
+
+The update is asynchronous: the request returns `202` with the current state of the route table and a `statusUrl` to poll until the changes are applied.
+
+The update is partial: only the fields sent in the request are modified. Three fields can be modified:
+
+- `subnetIds`: replaces the set of subnets associated with the route table. The subnets removed from the list fall back to the default route table of the [VPC](/docs/network-v2/vpc/concepts/);
+- `routes`: replaces all the routes of the route table. The immutable LOCAL route, which directs the traffic destined to the CIDR block of the VPC to the VPC itself, is preserved automatically;
+- `tags`: the custom key-value tags attached to the route table.
+
+You can also promote the route table as the default route table of its VPC by setting `isDefault` to `true`: the current default route table is demoted. The default route table is used by the subnets that do not have an explicit route table.
+
+### Example request
+
+```json
+{
+  "subnetIds": [
+    "vpc-demo-pod"
+  ],
+  "routes": [
+    {
+      "destination": "10.2.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ]
+}
+```
+
+In this example, the `cdc-mistral-vm` subnet is removed from the route table: it falls back to the default route table of the VPC. The route `10.1.0.0/16 → 10.0.0.1` created with the route table is replaced by the route of the request.
+
+To direct the outbound traffic of the associated subnets to the Internet through a [NAT gateway](/docs/network-v2/nat-gateways/concepts/), replace the routes with a route whose destination is `0.0.0.0/0` and whose next hop targets the NAT gateway: `0.0.0.0/0 → natGateway:{natGatewayId}`.
+
+### Example response
+
+```json
+{
+  "id": "019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "rt-egress",
+  "isDefault": false,
+  "subnetIds": [
+    "cdc-mistral-pod"
+  ],
+  "routes": [
+    {
+      "id": "019b3c4f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
+      "destination": "10.2.0.0/16",
+      "nextHop": "10.0.0.1"
+    }
+  ],
+  "status": "ACTIVE",
+  "tags": [
+    {
+      "key": "role",
+      "value": "egress"
+    }
+  ],
+  "createdAt": "2026-12-05T13:00:00Z",
+  "updatedAt": "2026-12-05T13:20:00Z",
+  "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+}
+```
+
+    </TabItem>
+</Tabs>

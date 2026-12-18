@@ -1,0 +1,80 @@
+---
+title: Consulter un subnet
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-14
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Consulter un subnet
+
+Vous pouvez obtenir des informations sur un ou plusieurs subnets (sous-réseaux) d'un space, comme leur nom, leur bloc CIDR (Classless Inter-Domain Routing), leur passerelle ou leur état.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={931}
+  steps={[
+    { img: "/img/walkthrough/network-v2/subnets/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Sous-réseaux : la liste affiche l'identifiant, le nom, le VPC, le bloc CIDR, la passerelle et le statut de chaque subnet." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Sous-réseaux**. La liste affiche l'identifiant, le nom, le VPC, le bloc CIDR, la passerelle et le statut de chaque subnet.
+
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Lister les subnets d'un space
+
+La requête `GET /network/spaces/{spaceId}/subnets` permet de lister tous les subnets du space dont l'identifiant est donné en paramètre de chemin `spaceId`. Optionnellement, listez uniquement les subnets appartenant à un VPC (Virtual Private Cloud) donné en passant son identifiant dans le paramètre de requête `vpcId`.
+
+**Exemple de réponse**
+
+```json
+{
+  "items": [
+    {
+      "id": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+      "name": "cdc-mistral-pod",
+      "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+      "cidr": "172.16.0.0/16",
+      "gateway": "172.16.0.1",
+      "status": "READY",
+      "createdAt": "2026-12-05T10:30:00Z"
+    }
+  ]
+}
+```
+
+### Consulter un seul subnet
+
+La requête `GET /network/spaces/{spaceId}/subnets/{subnetId}` permet de récupérer les informations du subnet dont l'identifiant est donné en paramètre de chemin `subnetId`.
+
+**Exemple de réponse**
+
+```json
+{
+  "id": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+  "name": "cdc-mistral-pod",
+  "vpcId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "cidr": "172.16.0.0/16",
+  "gateway": "172.16.0.1",
+  "status": "READY",
+  "createdAt": "2026-12-05T10:30:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>

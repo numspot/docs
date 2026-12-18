@@ -1,0 +1,8 @@
+{
+  "label": "Networking (multi-region)",
+  "key": "network-v2",
+  "position": 6,
+  "collapsed": true,
+  "collapsible": true,
+  "className": "section-title network-v2 new-badge-sidebar"
+}

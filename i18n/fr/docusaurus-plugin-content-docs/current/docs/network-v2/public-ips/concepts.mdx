@@ -1,0 +1,61 @@
+---
+title: IP publiques - Concepts
+sidebar_label: À propos des IP publiques
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-17
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# À propos des IP publiques
+
+<ActionsSummary />
+
+Une IP publique est une adresse IPv4 publique du [space](/fr/docs/network-v2/concepts/). Un space détient ses adresses publiques dans un stock : la liste de ses IP publiques contient à la fois les adresses qu'il **réserve** et les adresses que ses [NAT gateways](/fr/docs/network-v2/nat-gateways/concepts/) ont prises pour elles.
+
+Une réservation donne au space une adresse publique d'une région, avec un plafond de bande passante. L'adresse n'est pas routée tant qu'un service du space ne l'utilise pas : c'est une adresse détenue par le space, pas encore une route vers Internet.
+
+Chaque IP publique est identifiée par un `id` unique et porte les informations suivantes :
+
+- `name` : le nom de la réservation, unique parmi les réservations du space — pour l'adresse d'une NAT gateway, le nom de la gateway ;
+- `address` : l'adresse IPv4 publique ;
+- `region` : la région de l'adresse ;
+- `bandwidth` : les plafonds de bande passante ingress et egress de l'adresse ;
+- `state` : si un service du space utilise l'adresse ;
+- `binding` : le service du space qui utilise l'adresse, quand il y en a un ;
+- `createdAt` : l'heure de la réservation.
+
+## États et bindings
+
+Une IP publique est toujours dans l'un des états suivants :
+
+| État | Description |
+| --- | --- |
+| `RESERVED` | Aucun service n'utilise l'adresse |
+| `IN_USE` | Un service du space utilise l'adresse |
+
+Quand un service du space utilise l'adresse, l'IP publique porte un `binding`, composé de :
+
+- `kind` : le type de service, soit `FLOATING_IP`, soit `NAT_GATEWAY` ;
+- `name` : le nom du service dans le stock d'adresses — pour une `NAT_GATEWAY`, c'est l'`id` de la [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/).
+
+## Les adresses des NAT gateways
+
+L'adresse d'une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/) apparaît dans la liste des IP publiques du space, avec le nom de la gateway : ce n'est pas une réservation, elle ne peut pas être libérée seule, et elle est libérée quand la gateway est supprimée. La libération de l'adresse d'une NAT gateway échoue avec `409` (`urn:numspot:errors#public_ip_in_use`).
+
+## Régions où les IP publiques sont disponibles
+
+Les IP publiques ne sont pas disponibles dans toutes les régions. La requête `GET /network/spaces/{spaceId}/publicIpRegions` renvoie les régions où une adresse publique peut être demandée — par réservation ou par une NAT gateway. Une requête avec toute autre région échoue avec `400`, même quand la valeur est l'une des régions listées dans la référence API.
+
+Ces régions sont indépendantes des régions activées dans le space et des localisations de ses workloads. Elles sont les mêmes pour tous les spaces : la réponse n'est pas filtrée et n'est pas paginée. Chaque région comporte un flag `available`, qui indique si au moins une adresse est libre dans la région à cet instant.
+
+## Cycle de vie
+
+Vous réservez une adresse publique avec un nom et une région, et vous la libérez quand vous n'en avez plus besoin. La réservation est synchrone, et le nom rend la requête rejouable sans risque. Une adresse libérée retourne au stock de la région : un autre space peut l'obtenir plus tard.
+
+Il n'existe pas d'endpoint de mise à jour pour les IP publiques : une réservation est créée avec sa région et sa bande passante, et ni l'une ni l'autre ne peut être modifiée ensuite.
+
+:::warning
+Si une réservation ne correspond pas à vos besoins, libérez-la et réservez une nouvelle adresse avec les bons réglages.
+:::

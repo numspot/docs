@@ -1,0 +1,86 @@
+---
+title: Consulter une NAT gateway
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-18
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Consulter une NAT gateway
+
+Vous pouvez obtenir des informations sur une ou plusieurs [NAT gateways](/fr/docs/network-v2/nat-gateways/concepts/) d'un space, telles que leur nom, leur région, leur adresse publique ou leur état.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+{/* captures pending: re-add the Walkthrough with a new console screenshot (1440x931) — the old screenshot shows the previous list (VPC + high-availability columns), which no longer exists. */}
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **NAT gateways**. La liste affiche les NAT gateways du space avec leur nom, leur adresse publique et leur état.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Lister les NAT gateways d'un space
+
+La requête `GET /network/spaces/{spaceId}/natGateways` permet de lister toutes les NAT gateways du space dont l'identifiant est donné en paramètre de chemin `spaceId`. La liste est triée par nom et paginée.
+
+| Paramètre de requête | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `page[size]` | 50 | Nombre de NAT gateways par page. 50 par défaut, 50 au maximum |
+| `page[nextToken]` | | Jeton de la page à lire, pris du champ `nextPageToken` de la réponse précédente |
+
+La réponse contient le champ `items` avec les NAT gateways de la page, le champ `nextPageToken` pour lire la page suivante (absent sur la dernière page) et le champ `totalSize` avec le nombre total de NAT gateways du space.
+
+**Exemple de réponse**
+
+```json
+{
+  "items": [
+    {
+      "id": "2ac25e67-15b7-5959-b16a-d4732f214814",
+      "name": "default",
+      "region": "rbx",
+      "address": "203.0.113.10",
+      "bandwidth": {
+        "ingressMbps": 500,
+        "egressMbps": 500
+      },
+      "state": "AVAILABLE",
+      "createdAt": "2026-12-10T10:00:00Z"
+    }
+  ],
+  "totalSize": 1
+}
+```
+
+### Consulter une seule NAT gateway
+
+La requête `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` permet de récupérer les informations de la NAT gateway dont l'identifiant est donné en paramètre de chemin `natGatewayId`.
+
+**Exemple de réponse**
+
+```json
+{
+  "id": "2ac25e67-15b7-5959-b16a-d4732f214814",
+  "name": "default",
+  "region": "rbx",
+  "address": "203.0.113.10",
+  "bandwidth": {
+    "ingressMbps": 500,
+    "egressMbps": 500
+  },
+  "state": "AVAILABLE",
+  "createdAt": "2026-12-10T10:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>
