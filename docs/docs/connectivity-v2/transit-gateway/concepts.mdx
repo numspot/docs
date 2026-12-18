@@ -11,7 +11,7 @@ last_update:
 
 A Transit Gateway lets you establish a secure and redundant interconnection between your datacenter and your space. The traffic travels through 
 
-- a directLink connection through a tunnel encrypted (IPsec)  or not (GRE) in which routes are exchanged dynamically with BGP. IP addresses remain real end to end: the Transit Gateway does not perform any NAT.
+- a [DirectLink](/docs/connectivity/direct-link/concepts/) connection through a tunnel encrypted (IPsec)  or not (GRE) in which routes are exchanged dynamically with BGP. IP addresses remain real end to end: the Transit Gateway does not perform any NAT.
 - alternatively, the tunnel can be establishsed through Internet using a VPN IPsec tunnel 
 
 :::info
@@ -30,9 +30,9 @@ The service limits (quotas, MTU) and the available actions (API/CLI) of the Tran
 
 A Transit Gateway relies on four components:
 
-- **Tunnels**: each NumSpot gateway terminates one tunnel coming from your datacenter. Depending on the connection option, the tunnel is IPsec (encrypted) or GRE if the connection uses a DirectLink or through IPsec if the connexion is done over Internet.
+- **Tunnels**: each Numspot gateway terminates one tunnel coming from your datacenter. Depending on the connection option, the tunnel is IPsec (encrypted) or GRE if the connection uses a DirectLink or through IPsec if the connexion is done over Internet.
 - **BGP**: the routing protocol that runs inside each tunnel. Your subnets and the subnets of your space are exchanged dynamically, so no static route has to be maintained on your side.
-- **Gateways**: two gateways managed by NumSpot, deployed in two Availability Zones. One is active, the other is a warm standby, and both remain connected at all times.
+- **Gateways**: two gateways managed by Numspot, deployed in two Availability Zones. One is active, the other is a warm standby, and both remain connected at all times.
 - **Advertised subnets**: the prefixes announced over BGP. They define which subnets of your datacenter and of your space can reach each other.
 
 ## Connection options
@@ -44,10 +44,10 @@ Two options are available to connect your datacenter to your space:
 | **Path**                 | Public Internet                                          | Two dedicated private circuits, in two AZs            |
 | **Tunnel**               | IPsec                                                    | GRE or IPsec                                          |
 | **Encryption**           | IPsec                                                    | With GRE, encryption depends on your tunnel settings  |
-| **Endpoints**            | One public IP per NumSpot gateway                        | One private interconnection per AZ                    |
+| **Endpoints**            | One public IP per Numspot gateway                        | One private interconnection per AZ                    |
 | **Addressing**           | Your existing Internet access                            | A private /28 minimum per gateway                     |
 
-With IPsec over the Internet, each tunnel connects a NumSpot gateway to a distinct datacenter or router of yours. With DirectLink, the link peering is established first, then BGP runs inside the tunnel.
+With IPsec over the Internet, each tunnel connects a Numspot gateway to a distinct datacenter or router of yours. With DirectLink, the link peering is established first, then BGP runs inside the tunnel.
 
 ## Redundancy
 
@@ -62,7 +62,7 @@ Failover is automatic and includes anti-flapping protection, so an unstable path
 
 ## Shared responsibilities
 
-| NumSpot                                       | You                                            |
+| Numspot                                       | You                                            |
 | --------------------------------------------- | ---------------------------------------------- |
 | Transit Gateways in two AZs and their redundancy | The VPN gateway in your datacenter            |
 | Tunnel termination and encryption keys        | The tunnel type and the cryptographic parameters |
