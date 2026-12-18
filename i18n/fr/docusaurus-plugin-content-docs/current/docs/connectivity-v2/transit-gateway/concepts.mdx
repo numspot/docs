@@ -11,7 +11,7 @@ last_update:
 
 Une Transit Gateway permet d'établir une interconnexion sécurisée et redondante entre votre datacenter et votre space. Le trafic transite :
 
-- par une connexion directLink, via un tunnel chiffré (IPsec) ou non (GRE) dans lequel les routes sont échangées dynamiquement en BGP. Les adresses IP restent réelles de bout en bout : la Transit Gateway n'effectue aucun NAT ;
+- par une connexion [DirectLink](/docs/connectivity/direct-link/concepts/), via un tunnel chiffré (IPsec) ou non (GRE) dans lequel les routes sont échangées dynamiquement en BGP. Les adresses IP restent réelles de bout en bout : la Transit Gateway n'effectue aucun NAT ;
 - ou, alternativement, le tunnel peut être établi par Internet via un tunnel VPN IPsec.
 
 :::info
@@ -30,9 +30,9 @@ Les limites du service (quotas, MTU) et les actions disponibles (API/CLI) de la 
 
 Une Transit Gateway repose sur quatre composants :
 
-- **Tunnels** : chaque gateway NumSpot termine un tunnel provenant de votre datacenter. Selon l'option de connexion, le tunnel est IPsec (chiffré) ou GRE si la connexion utilise un DirectLink, ou IPsec si la connexion passe par Internet.
+- **Tunnels** : chaque gateway Numspot termine un tunnel provenant de votre datacenter. Selon l'option de connexion, le tunnel est IPsec (chiffré) ou GRE si la connexion utilise un DirectLink, ou IPsec si la connexion passe par Internet.
 - **BGP** : le protocole de routage qui tourne dans chaque tunnel. Vos subnets et ceux de votre space sont échangés dynamiquement : aucune route statique n'a à être maintenue de votre côté.
-- **Gateways** : deux gateways gérées par NumSpot, déployées dans deux Availability Zones. L'une est active, l'autre est un standby à chaud, et les deux restent connectées en permanence.
+- **Gateways** : deux gateways gérées par Numspot, déployées dans deux Availability Zones. L'une est active, l'autre est un standby à chaud, et les deux restent connectées en permanence.
 - **Subnets annoncés** : les préfixes annoncés en BGP. Ils définissent quels subnets de votre datacenter et de votre space peuvent communiquer entre eux.
 
 ## Options de connexion
@@ -44,10 +44,10 @@ Deux options sont disponibles pour connecter votre datacenter à votre space :
 | **Chemin**               | Internet public                                          | Deux circuits privés dédiés, dans deux AZ             |
 | **Tunnel**               | IPsec                                                    | GRE ou IPsec                                          |
 | **Chiffrement**          | IPsec                                                    | Avec GRE, le chiffrement dépend de votre configuration de tunnel |
-| **Points de terminaison**| Une IP publique par gateway NumSpot                      | Une interconnexion privée par AZ                      |
+| **Points de terminaison**| Une IP publique par gateway Numspot                      | Une interconnexion privée par AZ                      |
 | **Adressage**            | Votre accès Internet existant                            | Un /28 privé minimum par gateway                      |
 
-Avec IPsec par Internet, chaque tunnel connecte une gateway NumSpot à un datacenter ou un routeur distinct de votre côté. Avec DirectLink, le peering du lien est établi d'abord, puis le BGP tourne dans le tunnel.
+Avec IPsec par Internet, chaque tunnel connecte une gateway Numspot à un datacenter ou un routeur distinct de votre côté. Avec DirectLink, le peering du lien est établi d'abord, puis le BGP tourne dans le tunnel.
 
 ## Redondance
 
@@ -62,7 +62,7 @@ Le failover est automatique et inclut une protection anti-flapping : un chemin i
 
 ## Responsabilités partagées
 
-| NumSpot                                        | Vous                                            |
+| Numspot                                        | Vous                                            |
 | ---------------------------------------------- | ------------------------------------------------ |
 | Transit Gateways dans deux AZ et leur redondance | La gateway VPN dans votre datacenter            |
 | Terminaison des tunnels et clés de chiffrement | Le type de tunnel et les paramètres cryptographiques |
