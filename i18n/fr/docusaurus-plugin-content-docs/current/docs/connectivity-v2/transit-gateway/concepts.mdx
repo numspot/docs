@@ -1,0 +1,72 @@
+---
+title: "Transit Gateway - Concepts"
+sidebar_label: "Concepts"
+sidebar_position: 1
+draft: false
+last_update:
+  date: 2026-12-18
+---
+
+# À propos de la Transit Gateway
+
+Une Transit Gateway permet d'établir une interconnexion sécurisée et redondante entre votre datacenter et votre space. Le trafic transite :
+
+- par une connexion directLink, via un tunnel chiffré (IPsec) ou non (GRE) dans lequel les routes sont échangées dynamiquement en BGP. Les adresses IP restent réelles de bout en bout : la Transit Gateway n'effectue aucun NAT ;
+- ou, alternativement, le tunnel peut être établi par Internet via un tunnel VPN IPsec.
+
+:::info
+La Transit Gateway est mise en place avec l'assistance du support Numspot. Contactez le support Numspot pour demander la mise en place d'une Transit Gateway.
+:::
+
+:::note
+Les limites du service (quotas, MTU) et les actions disponibles (API/CLI) de la Transit Gateway seront documentées avant publication.
+:::
+
+![Architecture d'une Transit Gateway via DirectLink](/img/schemas/connectivity/transitgateway/transit-gateway-directLink.png)
+
+![Architecture d'une Transit Gateway via VPN IPsec par Internet](/img/schemas/connectivity/transitgateway/transit-gateway-vpnipsec.png)
+
+## Composants
+
+Une Transit Gateway repose sur quatre composants :
+
+- **Tunnels** : chaque gateway NumSpot termine un tunnel provenant de votre datacenter. Selon l'option de connexion, le tunnel est IPsec (chiffré) ou GRE si la connexion utilise un DirectLink, ou IPsec si la connexion passe par Internet.
+- **BGP** : le protocole de routage qui tourne dans chaque tunnel. Vos subnets et ceux de votre space sont échangés dynamiquement : aucune route statique n'a à être maintenue de votre côté.
+- **Gateways** : deux gateways gérées par NumSpot, déployées dans deux Availability Zones. L'une est active, l'autre est un standby à chaud, et les deux restent connectées en permanence.
+- **Subnets annoncés** : les préfixes annoncés en BGP. Ils définissent quels subnets de votre datacenter et de votre space peuvent communiquer entre eux.
+
+## Options de connexion
+
+Deux options sont disponibles pour connecter votre datacenter à votre space :
+
+|                          | IPsec par Internet                                       | DirectLink                                            |
+| ------------------------ | -------------------------------------------------------- | ----------------------------------------------------- |
+| **Chemin**               | Internet public                                          | Deux circuits privés dédiés, dans deux AZ             |
+| **Tunnel**               | IPsec                                                    | GRE ou IPsec                                          |
+| **Chiffrement**          | IPsec                                                    | Avec GRE, le chiffrement dépend de votre configuration de tunnel |
+| **Points de terminaison**| Une IP publique par gateway NumSpot                      | Une interconnexion privée par AZ                      |
+| **Adressage**            | Votre accès Internet existant                            | Un /28 privé minimum par gateway                      |
+
+Avec IPsec par Internet, chaque tunnel connecte une gateway NumSpot à un datacenter ou un routeur distinct de votre côté. Avec DirectLink, le peering du lien est établi d'abord, puis le BGP tourne dans le tunnel.
+
+## Redondance
+
+Les deux gateways sont toujours connectées, ce qui assure un failover automatique :
+
+- **Bascule planifiée** (par exemple pendant une maintenance) : environ **0,5 s** d'interruption.
+- **Panne du tunnel actif ou de sa session BGP** : le trafic de votre datacenter vers votre space est rétabli en environ **10 s**, et le trafic issu du space en environ **1 min**.
+- **Panne de la gateway standby** : aucun impact.
+- **Panne des deux gateways** : l'interconnexion est indisponible, mais votre space continue de fonctionner.
+
+Le failover est automatique et inclut une protection anti-flapping : un chemin instable ne peut pas provoquer de boucles de basculement répétées.
+
+## Responsabilités partagées
+
+| NumSpot                                        | Vous                                            |
+| ---------------------------------------------- | ------------------------------------------------ |
+| Transit Gateways dans deux AZ et leur redondance | La gateway VPN dans votre datacenter            |
+| Terminaison des tunnels et clés de chiffrement | Le type de tunnel et les paramètres cryptographiques |
+| Programmation des routes                       | Les deux numéros AS BGP                          |
+| Failover automatique                           | Les préfixes à annoncer et à accepter            |
+| Supervision                                    | La PSK et les clés d'authentification BGP optionnelles |
+|                                                | Un /30 interne par tunnel                        |
