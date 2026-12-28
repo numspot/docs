@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "service": "Réseau (multi-région)",
+      "status": "changed",
+      "date": "2026-12-28",
+      "title": "Réseau (multi-région) : les NAT gateways utilisent une IP publique du space",
+      "description": "Une NAT gateway est désormais créée sur une IP publique que vous réservez au préalable, au lieu de prendre elle-même une adresse : l'IP publique, et son adresse, restent dans le space quand la gateway est supprimée. La bande passante est un réglage de la NAT gateway uniquement. La création et la suppression des IP publiques, des NAT gateways et des attachments sont asynchrones, et leur état indique leur progression, avec la raison quand ils ne sont pas prêts.",
+      "components": [
+        "api",
+        "console"
+      ]
+    },
+    {
       "service": "Kubernetes",
       "status": "added",
       "date": "2026-12-18",

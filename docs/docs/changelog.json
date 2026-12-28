@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "service": "Network (multi-region)",
+      "status": "changed",
+      "date": "2026-12-28",
+      "title": "Network (multi-region): NAT gateways use a public IP of the space",
+      "description": "A NAT gateway is now created on a public IP that you reserve first, instead of taking an address by itself: the public IP, and its address, stay in the space when the gateway is deleted. The bandwidth is a setting of the NAT gateway only. The creation and deletion of public IPs, NAT gateways and attachments are asynchronous, and their state tells their progress, with the reason when they are not ready.",
+      "components": [
+        "api",
+        "console"
+      ]
+    },
+    {
       "service": "Kubernetes",
       "status": "added",
       "date": "2026-12-18",

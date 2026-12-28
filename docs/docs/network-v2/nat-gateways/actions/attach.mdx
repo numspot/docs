@@ -3,7 +3,7 @@ title: Attach targets to a NAT gateway
 sidebar_position: 5
 draft: false
 last_update:
-  date: 2026-12-18
+  date: 2026-12-28
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -23,11 +23,13 @@ A [NAT gateway](/docs/network-v2/nat-gateways/concepts/) gives its targets outbo
 
 2. From the left-hand side menu, click **Network** → **NAT gateways**.
 
-3. Open the NAT gateway whose targets you want to manage. The gateway detail shows the targets attached to it.
+3. Open the NAT gateway whose targets you want to manage. The **Targets** tab shows its targets, their state and why one of them waits.
 
-4. To attach a target, choose its type — subnet, VPC or Kubernetes cluster — then select the target of the space to attach. The attachment is recorded at once.
+4. To attach a target, click **Attach a target**, choose its type — subnet, VPC or managed Kubernetes cluster — then select the target and click **Attach**. The target is **Pending**, then **Attached**.
 
-5. To detach a target, detach it from the list of targets of the gateway. The outbound traffic of the target leaves again as it did before the attachment.
+5. To detach a target, open its **Actions** menu, click **Detach**, then confirm.
+
+A subnet or a VPC also needs a [route to the NAT gateway](/docs/network-v2/nat-gateways/concepts/#routing-prerequisite).
 
 </TabItem>
     <TabItem value="API" label="API">
@@ -38,9 +40,9 @@ A [NAT gateway](/docs/network-v2/nat-gateways/concepts/) gives its targets outbo
 
 The `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments` request lets you list the targets attached to the NAT gateway whose ID is given as the `natGatewayId` path parameter.
 
-The list is not paginated: it returns the subnets, then the VPCs, then the managed Kubernetes clusters, each in the order of their identifiers. A gateway attaches a bounded number of targets: at most 64 subnets, 16 VPCs and 16 clusters.
+The list is not paginated. A gateway attaches a bounded number of targets: at most 64 subnets, 16 VPCs and 16 clusters.
 
-The response contains the `items` field with the attachments and the `totalSize` field with the number of attachments of the gateway.
+The response contains the `items` field with the attachments.
 
 **Example response**
 
@@ -51,10 +53,10 @@ The response contains the `items` field with the attachments and the `totalSize`
       "id": "5f0c7f0e-3f44-5a4e-9d0e-6b1d5e2c8a47",
       "natGatewayId": "2ac25e67-15b7-5959-b16a-d4732f214814",
       "type": "subnet",
-      "targetId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
+      "targetId": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+      "state": "ATTACHED"
     }
-  ],
-  "totalSize": 1
+  ]
 }
 ```
 
@@ -65,11 +67,9 @@ The `POST /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments` requ
 | Request body field | Example value | Description |
 | --- | --- | --- |
 | `type` | subnet | Required. Type of target: `subnet`, `vpc` or `kubernetesCluster` |
-| `targetId` | `01957f50-2730-71f5-9ea9-d8fc3575443a` | Required. Identifier of the target in the space — of the subnet, of the VPC or of the managed Kubernetes cluster. 63 characters maximum |
+| `targetId` | `0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b` | Required. Identifier of the target in the space — of the subnet, of the VPC or of the managed Kubernetes cluster |
 
-The request is synchronous: the attachment is recorded at once (`201`) and takes effect in the space afterwards. Its traffic to the Internet then leaves through the gateway, with the address of the gateway; the traffic to the private ranges is never changed.
-
-The request is safe to replay: attaching a target that the gateway already attaches returns the attachment, with `200`.
+The request is asynchronous: it returns `202` with the attachment in the `PENDING` state. Poll the `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments/{attachmentId}` request until the state becomes `ATTACHED`. The traffic to the private ranges is never changed.
 
 **Example response**
 
@@ -78,27 +78,30 @@ The request is safe to replay: attaching a target that the gateway already attac
   "id": "5f0c7f0e-3f44-5a4e-9d0e-6b1d5e2c8a47",
   "natGatewayId": "2ac25e67-15b7-5959-b16a-d4732f214814",
   "type": "subnet",
-  "targetId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
+  "targetId": "0198f6d2-4a7b-7c1e-9a2b-3c4d5e6f7a8b",
+  "state": "PENDING"
 }
 ```
 
 A few behaviors to know:
 
-- A target that does not exist in the space is accepted and takes effect when it exists.
+- A subnet or a VPC also needs a [route to the NAT gateway](/docs/network-v2/nat-gateways/concepts/#routing-prerequisite).
 
-- A target that is reserved to the platform is rejected with `400`.
+- A target that does not exist in the space, or that is reserved to the platform, is accepted and stays in the `PENDING` state: `stateReason` tells why.
 
-- Attaching a target that another NAT gateway of the space attaches fails with `409` (`urn:numspot:errors#conflict`); the `dependencies` field then names that gateway. A subnet may be attached to one gateway while its VPC is attached to another: the subnet then leaves through its own gateway.
+- Attaching a target that another NAT gateway of the space attaches fails with `409` (`urn:numspot:errors#conflict`). A subnet may be attached to one gateway while its VPC is attached to another: the subnet then leaves through its own gateway.
 
 ### Detach a target
 
 The `DELETE /network/spaces/{spaceId}/natGateways/{natGatewayId}/attachments/{attachmentId}` request lets you detach the target of the attachment whose ID is given as the `attachmentId` path parameter. The `attachmentId` is returned when you attach the target.
 
-The request is synchronous and returns `204` with no body: the target is detached. Its traffic to the Internet then leaves as it did before it was attached; the gateway and its other attachments are unchanged. The target may then be attached to another gateway.
+The request is asynchronous: it returns `202` with the attachment in the `DELETING` state. Poll the `GET` request of the attachment until it returns `404`: the target may then be attached to another gateway.
+
+The target no longer has access to the Internet through the gateway. The routes to the gateway are not deleted: update or delete them in the [route tables](/docs/network-v2/route-tables/concepts/).
 
 | Status code | Description |
 | --- | --- |
-| `204` | The target is detached |
+| `202` | The target is being detached |
 | `404` | No attachment with this ID on the NAT gateway |
 
     </TabItem>

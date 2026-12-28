@@ -3,14 +3,14 @@ title: Quickstart
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-12-17
+  date: 2026-12-28
 ---
 
 # Quickstart
 
-This quickstart creates your first network with Network (multi-region) in three requests: a VPC (Virtual Private Cloud), a subnet inside it, and a NAT gateway for outbound Internet access. You need a space of the new generation and its ID (`spaceId`).
+This quickstart creates your first network with Network (multi-region) in four requests: a VPC (Virtual Private Cloud), a subnet inside it, then a public IP and a NAT gateway for outbound Internet access. You need a space of the new generation and its ID (`spaceId`).
 
-The VPC and the subnet are created asynchronously: each request returns `202` with the resource in the `PENDING` state and a `statusUrl` to poll until the status becomes `READY` (or `FAILED`). The NAT gateway is recorded at once: the request returns `201` with the NAT gateway in the `CREATING` state, and you poll it until the state becomes `AVAILABLE` (or `FAILED`).
+The resources are created asynchronously: each request returns `202`, and you poll the resource until it is ready. The status of the VPC and of the subnet becomes `READY`, the state of the public IP `RESERVED`, and the state of the NAT gateway `AVAILABLE`.
 
 ## With the console
 
@@ -18,9 +18,9 @@ You can create the same resources from the Numspot console instead of the API:
 
 1. From the left-hand side menu, click **Network** → **VPC**, then click **Create a VPC**: enter the VPC name (optional) and its CIDR block, for example `172.16.0.0/12`, then click **Create**. A default route table is automatically created with the VPC.
 2. Click **Network** → **Subnets**, then **Create a subnet**: select the VPC, enter the subnet CIDR block, for example `172.16.0.0/16`, then click **Create**. The name of the subnet is generated automatically.
-3. (Optional) To give the workloads of your space an outbound Internet access, create a NAT gateway: click **Network** → **NAT gateways**, then **Create a NAT gateway**, enter a name and select the region of the public address to assign to the NAT gateway.
+3. (Optional) To give the workloads of your space an outbound Internet access, click **Network** → **Public IPs**, then **Reserve a public IP**, select a region and enter a name. Then click **Network** → **NAT gateways** and **Create a NAT gateway**, select the public IP and enter a name.
 
-Each step is detailed in the console walkthrough of the corresponding page: [Create a VPC](/docs/network-v2/vpc/actions/create/), [Create a subnet](/docs/network-v2/subnets/actions/create/) and [Create a NAT gateway](/docs/network-v2/nat-gateways/actions/create/).
+Each step is detailed in the console walkthrough of the corresponding page: [Create a VPC](/docs/network-v2/vpc/actions/create/), [Create a subnet](/docs/network-v2/subnets/actions/create/), [Reserve a public IP](/docs/network-v2/public-ips/actions/create/) and [Create a NAT gateway](/docs/network-v2/nat-gateways/actions/create/).
 
 ## 1. Create a VPC
 
@@ -74,16 +74,43 @@ Create a [subnet](/docs/network-v2/subnets/concepts/) inside the VPC with the `P
 }
 ```
 
-## 3. Create a NAT gateway
+## 3. Reserve a public IP
 
-Create a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) for the space with the `POST /network/spaces/{spaceId}/natGateways` request: the gateway takes a public IPv4 address from the stock of the chosen region.
+Reserve a [public IP](/docs/network-v2/public-ips/concepts/) with the `POST /network/spaces/{spaceId}/publicIps` request. The region must be one of the regions returned by `GET /network/spaces/{spaceId}/publicIpRegions`.
+
+**Example request**
+
+```json
+{
+  "name": "ip-demo",
+  "region": "eu-west-rbx"
+}
+```
+
+**Example response**
+
+```json
+{
+  "id": "01957f50-2730-71f5-9ea9-d8fc3575443a",
+  "name": "ip-demo",
+  "region": "eu-west-rbx",
+  "state": "PENDING",
+  "createdAt": "2026-12-09T10:00:00Z"
+}
+```
+
+Poll the `GET /network/spaces/{spaceId}/publicIps/{publicIpId}` request until the state of the public IP becomes `RESERVED`.
+
+## 4. Create a NAT gateway
+
+Create a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) on this public IP with the `POST /network/spaces/{spaceId}/natGateways` request.
 
 **Example request**
 
 ```json
 {
   "name": "nat-demo",
-  "region": "rbx"
+  "publicIpId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
 }
 ```
 
@@ -93,8 +120,7 @@ Create a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) for the space wi
 {
   "id": "2ac25e67-15b7-5959-b16a-d4732f214814",
   "name": "nat-demo",
-  "region": "rbx",
-  "address": "203.0.113.10",
+  "publicIpId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
   "bandwidth": {
     "ingressMbps": 500,
     "egressMbps": 500
@@ -106,16 +132,19 @@ Create a [NAT gateway](/docs/network-v2/nat-gateways/concepts/) for the space wi
 
 Poll the `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` request until the state of the NAT gateway becomes `AVAILABLE` (or `FAILED`).
 
+To give the subnet access to the Internet, [attach it to the gateway](/docs/network-v2/nat-gateways/actions/attach/) and create a [route to the gateway](/docs/network-v2/nat-gateways/concepts/#routing-prerequisite).
+
 ## What you have
 
 You have created a first network:
 
 - the VPC `vpc-demo` (172.16.0.0/12), with its default route table;
 - the subnet `vpc-demo-pod` (172.16.0.0/16);
-- the NAT gateway of the space, with one public address, for outbound Internet access.
+- the public IP `ip-demo` and the NAT gateway `nat-demo`, for outbound Internet access.
 
 To go further, see the concepts page of each resource:
 
 - [About VPC](/docs/network-v2/vpc/concepts/)
 - [About subnets](/docs/network-v2/subnets/concepts/)
+- [About public IPs](/docs/network-v2/public-ips/concepts/)
 - [About NAT gateways](/docs/network-v2/nat-gateways/concepts/)

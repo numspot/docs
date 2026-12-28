@@ -3,14 +3,14 @@ title: Créer une NAT gateway
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-12-18
+  date: 2026-12-28
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Créer une NAT gateway
 
-Vous pouvez créer une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/) pour donner aux workloads de votre space un accès Internet sortant derrière une seule adresse IPv4 publique. La gateway est créée pour le [space](/fr/docs/network-v2/concepts/) et prend une adresse publique dans le stock de la région choisie.
+Vous pouvez créer une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/) pour donner aux workloads de votre space un accès Internet sortant derrière une seule adresse IPv4 publique. La gateway est créée pour le [space](/fr/docs/network-v2/concepts/) sur l'une de ses [IP publiques](/fr/docs/network-v2/public-ips/concepts/) : [réservez-en une](/fr/docs/network-v2/public-ips/actions/create/) au préalable si le space n'en a aucune de libre.
 
 <Tabs>
     <TabItem value="console" label="Console" default>
@@ -25,11 +25,11 @@ Vous pouvez créer une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/)
 
 3. Sur la page de liste des NAT gateways, cliquez sur **Créer une NAT gateway**. La page **Créer une NAT gateway** apparaît.
 
-4. Dans le champ « Nom de la NAT gateway », saisissez un nom pour la NAT gateway. Il doit être unique parmi les NAT gateways du space.
+4. Sélectionnez l'IP publique de la gateway. Seules les IP publiques réservées et qu'aucune gateway n'utilise sont proposées. La gateway est créée dans la région de l'IP publique.
 
-5. Sélectionnez la région de l'adresse publique à assigner à la NAT gateway.
+5. Dans le champ « Nom de la NAT gateway », saisissez un nom pour la NAT gateway. Il doit être unique parmi les NAT gateways du space.
 
-6. (Facultatif) Ajustez la bande passante ingress et egress de l'adresse (par défaut : 500 Mbps dans chaque direction).
+6. (Facultatif) Ajustez la bande passante ingress et egress de la gateway (par défaut : 500 Mbps dans chaque direction).
 
 7. Cliquez sur **Créer**. La NAT gateway apparaît dans la liste avec l'état **Création**. Une fois le déploiement terminé, son état devient **Disponible** (ou **Échec** si la création échoue).
 
@@ -40,26 +40,24 @@ La NAT gateway est créée pour le space : elle n'est pas attachée à un [VPC](
 
 ## API {#tabhead-api}
 
-La requête `POST /network/spaces/{spaceId}/natGateways` permet de créer une NAT gateway pour le space dont l'identifiant est donné en paramètre de chemin `spaceId`. La gateway prend une adresse IPv4 publique dans le stock de la région choisie : ce n'est pas une réservation du space, elle ne peut pas être libérée seule, et elle est libérée quand la gateway est supprimée.
+La requête `POST /network/spaces/{spaceId}/natGateways` permet de créer une NAT gateway pour le space dont l'identifiant est donné en paramètre de chemin `spaceId`. La gateway utilise une IP publique du space, donnée par son identifiant.
 
-La gateway est enregistrée immédiatement et la requête renvoie `201` avec la NAT gateway à l'état `CREATING`. Interrogez `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` jusqu'à ce que l'état devienne `AVAILABLE` ou `FAILED`.
-
-Le nom est unique parmi les NAT gateways du space et rend la requête rejouable sans risque : la même requête renvoie la gateway qu'elle a créée, avec `200`.
+La requête est asynchrone : elle renvoie `202` avec la NAT gateway à l'état `CREATING`. Interrogez la requête `GET /network/spaces/{spaceId}/natGateways/{natGatewayId}` jusqu'à ce que l'état devienne `AVAILABLE` ou `FAILED`.
 
 ### Paramètres à renseigner
 
 | Paramètre | Valeur d'exemple | Description |
 | --- | --- | --- |
 | `name` | default | Obligatoire. Nom de la NAT gateway, unique parmi les NAT gateways du space. Lettres minuscules, chiffres et tirets ; doit commencer et se terminer par une lettre ou un chiffre ; 63 caractères maximum. Les noms qui commencent par `numspot-` sont réservés à la plateforme |
-| `region` | rbx | Obligatoire. Région de l'adresse publique prise dans le stock. Elle est indépendante des régions activées dans le space : elle doit être l'une des régions renvoyées par `GET /network/spaces/{spaceId}/publicIpRegions` |
-| `bandwidth` | 500/500 | Facultatif. Bande passante ingress et egress de l'adresse, en Mbps (par défaut : 500 Mbps dans chaque direction). C'est un plafond, pas un engagement |
+| `publicIpId` | `01957f50-2730-71f5-9ea9-d8fc3575443a` | Obligatoire. Identifiant de l'IP publique de la gateway. Une IP publique ne sert qu'une seule NAT gateway |
+| `bandwidth` | 500/500 | Facultatif. Bande passante ingress et egress de la gateway, en Mbps (par défaut : 500 Mbps dans chaque direction). C'est un plafond, pas un engagement |
 
 ### Exemple de requête
 
 ```json
 {
   "name": "default",
-  "region": "rbx"
+  "publicIpId": "01957f50-2730-71f5-9ea9-d8fc3575443a"
 }
 ```
 
@@ -69,8 +67,7 @@ Le nom est unique parmi les NAT gateways du space et rend la requête rejouable 
 {
   "id": "2ac25e67-15b7-5959-b16a-d4732f214814",
   "name": "default",
-  "region": "rbx",
-  "address": "203.0.113.10",
+  "publicIpId": "01957f50-2730-71f5-9ea9-d8fc3575443a",
   "bandwidth": {
     "ingressMbps": 500,
     "egressMbps": 500
@@ -84,13 +81,13 @@ Le nom est unique parmi les NAT gateways du space et rend la requête rejouable 
 
 | Statut | Quand |
 | --- | --- |
-| `400` | La région n'est pas l'une des régions renvoyées par `GET /network/spaces/{spaceId}/publicIpRegions`, ou le nom commence par `numspot-` |
-| `404` | Le space n'existe pas |
-| `409` | Une NAT gateway du space a déjà ce nom avec une autre région ou une autre bande passante, ou une gateway avec ce nom est en cours de suppression ; ou la région n'a pas d'adresse libre (`urn:numspot:errors#public_ip_pool_exhausted`) |
+| `400` | Le nom n'est pas valide, ou il commence par `numspot-` |
+| `404` | Le space n'a pas cette IP publique |
+| `409` | Une autre NAT gateway du space porte déjà ce nom, ou utilise déjà cette IP publique |
 
 ### La route par défaut n'est pas créée automatiquement
 
-La création d'une NAT gateway n'ajoute pas automatiquement de route par défaut à vos route tables. Pour diriger le trafic sortant de vos workloads via la NAT gateway, créez une route explicite dans la [route table](/fr/docs/network-v2/route-tables/concepts/) souhaitée, avec `0.0.0.0/0` comme destination et la NAT gateway comme cible : `0.0.0.0/0 → natGateway:{natGatewayId}`.
+La création d'une NAT gateway n'ajoute aucune route à vos route tables. Pour diriger le trafic sortant d'un subnet ou d'un VPC par la gateway, [attachez](/fr/docs/network-v2/nat-gateways/actions/attach/) cette cible, puis créez une [route vers la NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/#prérequis-de-routage).
 
     </TabItem>
 </Tabs>
