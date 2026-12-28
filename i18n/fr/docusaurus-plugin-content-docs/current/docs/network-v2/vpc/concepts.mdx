@@ -4,7 +4,7 @@ sidebar_label: À propos des VPC
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-12-07
+  date: 2026-12-28
 ---
 import ActionsSummary from '@site/src/components/ActionsSummary';
 
@@ -36,9 +36,9 @@ Ces plages sont réservées à un usage privé et ne sont pas routables sur Inte
 Vous ne pouvez pas modifier le bloc CIDR d'un VPC après sa création. Si votre VPC est trop petit, créez-en un plus grand et migrez vos ressources.
 :::
 
-## Route table par défaut
+## Routage
 
-Une [route table](/fr/docs/network-v2/route-tables/concepts/) par défaut est créée automatiquement avec le VPC. Elle contient la route LOCAL, qui dirige le trafic destiné au VPC lui-même, et elle est utilisée par les subnets qui n'ont pas de route table explicite.
+Le trafic entre les subnets du VPC n'a besoin d'aucune route. Pour diriger le reste du trafic, créez une [route table](/fr/docs/network-v2/route-tables/concepts/).
 
 ## Valeurs d'état
 

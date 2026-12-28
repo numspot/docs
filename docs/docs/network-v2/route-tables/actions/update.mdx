@@ -3,7 +3,7 @@ title: Update a route table
 sidebar_position: 4
 draft: false
 last_update:
-  date: 2026-12-14
+  date: 2026-12-28
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -11,10 +11,10 @@ import Walkthrough from '@site/src/components/Walkthrough';
 
 # Update a route table
 
-You can update the [subnets](/docs/network-v2/subnets/concepts/) associated with a [route table](/docs/network-v2/route-tables/concepts/), its routes and its tags.
+You can update the [subnets](/docs/network-v2/subnets/concepts/) associated with a [route table](/docs/network-v2/route-tables/concepts/), its routes, its [route policies](/docs/network-v2/route-tables/concepts/#route-policies) and its tags.
 
 :::warning
-The `subnetIds` and `routes` arrays are replaced entirely by the values sent in the request: the subnets and the routes absent from the request are removed. The immutable LOCAL route is preserved automatically.
+The `subnetIds`, `routes` and `policies` arrays are replaced entirely by the values sent in the request: the subnets, the routes and the route policies absent from the request are removed.
 :::
 
 <Tabs>
@@ -45,7 +45,11 @@ The `subnetIds` and `routes` arrays are replaced entirely by the values sent in 
 
 6. In the "Next hop" field, enter the IP address of the next hop, or select the NAT gateway or the VPC peering to target, then confirm. The route appears in the **Routes** tab.
 
-7. To change the subnets associated with the route table, click **Manage subnets** on the detail page of the route table.
+7. To manage the route policies, open the **Route policies** tab. Click **Add a route policy** to create one, or open the **Actions** menu of a route policy to edit or delete it. The tab shows the state of each route policy, and why when it is not applied.
+
+8. To change the subnets associated with the route table, click **Manage subnets** on the detail page of the route table.
+
+To change the subnets, the routes and the route policies at once, click **Edit**. The name and the VPC of the route table cannot be changed.
 
 
 </TabItem>
@@ -57,33 +61,52 @@ The `PUT /network/spaces/{spaceId}/routeTables/{routeTableId}` request lets you 
 
 The update is asynchronous: the request returns `202` with the current state of the route table and a `statusUrl` to poll until the changes are applied.
 
-The update is partial: only the fields sent in the request are modified. Three fields can be modified:
+The update is partial: only the fields sent in the request are modified. Four fields can be modified:
 
-- `subnetIds`: replaces the set of subnets associated with the route table. The subnets removed from the list fall back to the default route table of the [VPC](/docs/network-v2/vpc/concepts/);
-- `routes`: replaces all the routes of the route table. The immutable LOCAL route, which directs the traffic destined to the CIDR block of the VPC to the VPC itself, is preserved automatically;
+- `subnetIds`: replaces the subnets associated with the route table. The routes no longer apply to the subnets removed from the list. An empty list applies the route table to all the subnets of the [VPC](/docs/network-v2/vpc/concepts/), present and future;
+- `routes`: replaces all the routes of the route table. An empty list removes them all;
+- `policies`: replaces all the route policies of the route table. An empty list removes them all;
 - `tags`: the custom key-value tags attached to the route table.
 
-You can also promote the route table as the default route table of its VPC by setting `isDefault` to `true`: the current default route table is demoted. The default route table is used by the subnets that do not have an explicit route table.
+An update that leaves the route table without any route or route policy is refused. An update that associates a subnet already listed by another route table fails with `409`.
 
 ### Example request
 
 ```json
 {
   "subnetIds": [
-    "vpc-demo-pod"
+    "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
   ],
   "routes": [
     {
-      "destination": "10.2.0.0/16",
-      "nextHop": "10.0.0.1"
+      "cidr": "10.2.0.0/16",
+      "nextHopType": "IP",
+      "nextHopIP": "10.0.0.1"
+    }
+  ],
+  "policies": [
+    {
+      "name": "web-egress",
+      "priority": 100,
+      "sources": [
+        {
+          "type": "Subnet",
+          "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+        }
+      ],
+      "protocol": "TCP",
+      "ports": [
+        80,
+        443
+      ],
+      "nextHopType": "CloudNatGateway",
+      "nextHopRef": "2ac25e67-15b7-5959-b16a-d4732f214814"
     }
   ]
 }
 ```
 
-In this example, the `cdc-mistral-vm` subnet is removed from the route table: it falls back to the default route table of the VPC. The route `10.1.0.0/16 → 10.0.0.1` created with the route table is replaced by the route of the request.
-
-To direct the outbound traffic of the associated subnets to the Internet through a [NAT gateway](/docs/network-v2/nat-gateways/concepts/), replace the routes with a route whose destination is `0.0.0.0/0` and whose next hop targets the NAT gateway: `0.0.0.0/0 → natGateway:{natGatewayId}`.
+In this example, the second subnet is removed from the route table, the route to `10.1.0.0/16` is replaced by a route to `10.2.0.0/16`, and the route policy `web-egress` also selects the port 80.
 
 ### Example response
 
@@ -94,27 +117,50 @@ To direct the outbound traffic of the associated subnets to the Internet through
   "name": "rt-egress",
   "isDefault": false,
   "subnetIds": [
-    "cdc-mistral-pod"
+    "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
   ],
   "routes": [
     {
-      "id": "019b3c4f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
+      "id": "10.2.0.0/16/IP",
       "destination": "10.2.0.0/16",
-      "nextHop": "10.0.0.1"
+      "nextHop": "10.0.0.1",
+      "nextHopType": "IP"
     }
   ],
-  "status": "ACTIVE",
+  "policies": [
+    {
+      "name": "web-egress",
+      "priority": 100,
+      "sources": [
+        {
+          "type": "Subnet",
+          "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+        }
+      ],
+      "protocol": "TCP",
+      "ports": [
+        80,
+        443
+      ],
+      "nextHopType": "CloudNatGateway",
+      "nextHopRef": "2ac25e67-15b7-5959-b16a-d4732f214814",
+      "state": "PENDING"
+    }
+  ],
+  "status": "PENDING",
   "tags": [
     {
       "key": "role",
       "value": "egress"
     }
   ],
-  "createdAt": "2026-12-05T13:00:00Z",
-  "updatedAt": "2026-12-05T13:20:00Z",
+  "createdAt": "2026-12-28T13:00:00Z",
+  "updatedAt": "2026-12-28T13:20:00Z",
   "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
 }
 ```
+
+Right after an update, the state of a route policy can still describe its former definition for a few seconds.
 
     </TabItem>
 </Tabs>

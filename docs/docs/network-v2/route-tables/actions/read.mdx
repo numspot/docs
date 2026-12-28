@@ -3,7 +3,7 @@ title: Read a route table
 sidebar_position: 3
 draft: false
 last_update:
-  date: 2026-12-14
+  date: 2026-12-28
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -11,7 +11,7 @@ import Walkthrough from '@site/src/components/Walkthrough';
 
 # Read a route table
 
-You can get information about one or more [route tables](/docs/network-v2/route-tables/concepts/) of a space, such as the [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) they belong to, the [subnets](/docs/network-v2/subnets/concepts/) associated with them, their routes or their status.
+You can get information about one or more [route tables](/docs/network-v2/route-tables/concepts/) of a space, such as the [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) they belong to, the [subnets](/docs/network-v2/subnets/concepts/) associated with them, their routes, their [route policies](/docs/network-v2/route-tables/concepts/#route-policies) or their status.
 
 <Tabs>
     <TabItem value="console" label="Console" default>
@@ -32,7 +32,9 @@ You can get information about one or more [route tables](/docs/network-v2/route-
 
 2. From the left-hand side menu, click **Network** → **Route tables**. The list shows the ID, the name, the VPC, the default table, the routes, the associated subnets and the status of each route table.
 
-3. Click the name of a route table to open its detail page. The **Overview** tab shows the information of the route table and its associated subnets; the **Routes** tab lists its routes.
+3. Click the name of a route table to open its detail page. The **Overview** tab shows the information of the route table and its associated subnets; the **Routes** tab lists its routes; the **Route policies** tab lists its route policies, with their state.
+
+To see the route policies of all the route tables of a VPC in their order of evaluation, open the detail page of the VPC.
 
 
 </TabItem>
@@ -55,14 +57,34 @@ The `GET /network/spaces/{spaceId}/routeTables` request lets you list all the ro
       "name": "rt-egress",
       "isDefault": false,
       "subnetIds": [
-        "vpc-demo-pod",
-        "vpc-demo-vm"
+        "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61",
+        "0198c0a2-8c32-7e45-8f25-4a9c6d3b8e72"
       ],
       "routes": [
         {
-          "id": "019b3c4e-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
+          "id": "10.1.0.0/16/IP",
           "destination": "10.1.0.0/16",
-          "nextHop": "10.0.0.1"
+          "nextHop": "10.0.0.1",
+          "nextHopType": "IP"
+        }
+      ],
+      "policies": [
+        {
+          "name": "web-egress",
+          "priority": 100,
+          "sources": [
+            {
+              "type": "Subnet",
+              "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+            }
+          ],
+          "protocol": "TCP",
+          "ports": [
+            443
+          ],
+          "nextHopType": "CloudNatGateway",
+          "nextHopRef": "2ac25e67-15b7-5959-b16a-d4732f214814",
+          "state": "PROGRAMMED"
         }
       ],
       "status": "ACTIVE",
@@ -72,8 +94,8 @@ The `GET /network/spaces/{spaceId}/routeTables` request lets you list all the ro
           "value": "egress"
         }
       ],
-      "createdAt": "2026-12-05T13:00:00Z",
-      "updatedAt": "2026-12-05T13:05:00Z"
+      "createdAt": "2026-12-28T13:00:00Z",
+      "updatedAt": "2026-12-28T13:05:00Z"
     }
   ]
 }
@@ -92,14 +114,34 @@ The `GET /network/spaces/{spaceId}/routeTables/{routeTableId}` request lets you 
   "name": "rt-egress",
   "isDefault": false,
   "subnetIds": [
-    "vpc-demo-pod",
-    "vpc-demo-vm"
+    "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61",
+    "0198c0a2-8c32-7e45-8f25-4a9c6d3b8e72"
   ],
   "routes": [
     {
-      "id": "019b3c4e-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
+      "id": "10.1.0.0/16/IP",
       "destination": "10.1.0.0/16",
-      "nextHop": "10.0.0.1"
+      "nextHop": "10.0.0.1",
+      "nextHopType": "IP"
+    }
+  ],
+  "policies": [
+    {
+      "name": "web-egress",
+      "priority": 100,
+      "sources": [
+        {
+          "type": "Subnet",
+          "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+        }
+      ],
+      "protocol": "TCP",
+      "ports": [
+        443
+      ],
+      "nextHopType": "CloudNatGateway",
+      "nextHopRef": "2ac25e67-15b7-5959-b16a-d4732f214814",
+      "state": "PROGRAMMED"
     }
   ],
   "status": "ACTIVE",
@@ -109,8 +151,8 @@ The `GET /network/spaces/{spaceId}/routeTables/{routeTableId}` request lets you 
       "value": "egress"
     }
   ],
-  "createdAt": "2026-12-05T13:00:00Z",
-  "updatedAt": "2026-12-05T13:05:00Z"
+  "createdAt": "2026-12-28T13:00:00Z",
+  "updatedAt": "2026-12-28T13:05:00Z"
 }
 ```
 

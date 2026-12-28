@@ -4,7 +4,7 @@ sidebar_label: À propos des NAT gateways
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-12-18
+  date: 2026-12-28
 ---
 import ActionsSummary from '@site/src/components/ActionsSummary';
 
@@ -14,15 +14,16 @@ import ActionsSummary from '@site/src/components/ActionsSummary';
 
 Une NAT (Network Address Translation) gateway (passerelle nat) donne aux workloads qui y sont attachés un accès Internet sortant derrière une seule adresse IPv4 publique : les workloads attachés à la gateway lui envoient leur trafic, qu'elle transfère vers Internet. Cette adresse est l'adresse source du trafic du space vers Internet.
 
-Une NAT gateway appartient à un space, et non à un seul [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud). À la création, vous lui donnez un nom et une région : la gateway prend une adresse publique de cette région dans le stock du space, et les workloads à router par son intermédiaire sont ensuite attachés comme cibles, par [attachment](#cibles-et-attachments).
+Une NAT gateway appartient à un space, et non à un seul [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud). À la création, vous lui donnez un nom et une [IP publique](/fr/docs/network-v2/public-ips/concepts/) du space, réservée au préalable. Les workloads à router par son intermédiaire sont ensuite attachés comme cibles, par [attachment](#cibles-et-attachments).
 
 Chaque NAT gateway est identifiée par un `id` unique et porte les informations suivantes :
 
 - `name` : le nom de la NAT gateway, unique parmi les NAT gateways du space ;
-- `region` : la région de son adresse publique ;
-- `address` : son adresse IPv4 publique — l'adresse source du trafic du space vers Internet ;
+- `publicIpId` : l'identifiant de son IP publique ;
+- `address` : son adresse IPv4 publique — l'adresse source du trafic du space vers Internet, absente tant que la gateway ne l'a pas ;
 - `bandwidth` : les plafonds de bande passante ingress et egress de la gateway ;
 - `state` : l'état de provisioning actuel de la NAT gateway ;
+- `stateReason` : la raison pour laquelle la NAT gateway n'est pas encore prête, le cas échéant ;
 - `createdAt` : l'horodatage de création de la NAT gateway.
 
 ## Cibles et attachments
@@ -39,11 +40,20 @@ Une cible a une gateway au maximum : attacher une cible déjà attachée par une
 
 Une gateway attache un nombre limité de cibles : vous pouvez donc dimensionner l'egress d'un space en répartissant ses workloads sur plusieurs gateways — au maximum 64 subnets, 16 VPC et 16 clusters Kubernetes managés.
 
+Un attachment est toujours dans l'un des états suivants :
+
+| État | Description |
+| --- | --- |
+| `PENDING` | La cible n'utilise pas encore la gateway ; `stateReason` indique pourquoi |
+| `ATTACHED` | La cible utilise la gateway |
+| `FAILED` | La cible n'a pas pu être attachée |
+| `DELETING` | La cible est en cours de détachement |
+
 ## Adresse publique et bande passante
 
-L'adresse publique d'une NAT gateway est prise dans le stock d'adresses publiques du space : ce n'est pas une réservation du space, elle ne peut pas être libérée seule, et elle est libérée quand la gateway est supprimée. Le nom de l'adresse dans le stock est le nom de la gateway.
+L'adresse publique d'une NAT gateway est celle de son [IP publique](/fr/docs/network-v2/public-ips/concepts/), et la gateway est dans la région de cette IP publique. Une IP publique ne sert qu'une seule NAT gateway.
 
-La région de l'adresse est obligatoire et est indépendante des régions activées dans le space : elle doit être l'une des régions dans lesquelles le produit IP publique est déployé, telles que renvoyées par la requête `GET /network/spaces/{spaceId}/publicIpRegions`. La création d'une gateway dont l'adresse n'a pas pu être prise dans le stock de la région échoue avec `409` (`urn:numspot:errors#public_ip_pool_exhausted`).
+L'IP publique reste dans le space quand la gateway est supprimée : une nouvelle gateway créée dessus garde la même adresse.
 
 La bande passante est un plafond, pas un engagement : les valeurs `ingressMbps` et `egressMbps` limitent le débit de la gateway dans chaque direction (500 Mbps par défaut).
 
@@ -60,11 +70,16 @@ Une NAT gateway est toujours dans l'un des états suivants :
 
 ## Prérequis de routage
 
-La création d'une NAT gateway n'ajoute pas automatiquement de route par défaut aux route tables du space. Pour que les subnets privés envoient leur trafic sortant vers la NAT gateway, vous devez créer une route explicite dans la [route table](/fr/docs/network-v2/route-tables/concepts/) souhaitée, avec `0.0.0.0/0` comme destination et la NAT gateway comme cible : `0.0.0.0/0 → natGateway:{natGatewayId}`.
+La création d'une NAT gateway n'ajoute aucune route aux route tables du space. Pour qu'un subnet ou un VPC envoie son trafic sortant vers la NAT gateway, deux étapes sont nécessaires :
+
+1. [Attachez](/fr/docs/network-v2/nat-gateways/actions/attach/) le subnet ou le VPC à la gateway.
+2. Créez une route dans sa [route table](/fr/docs/network-v2/route-tables/concepts/) avec le type de next hop `CloudNatGateway` et l'identifiant de la NAT gateway. La destination est `0.0.0.0/0` pour tout le trafic, ou seulement les plages de votre choix.
+
+La route reste en attente tant que le subnet ou le VPC n'est pas attaché. Un cluster Kubernetes managé n'a besoin que de l'attachment.
 
 ## Une NAT gateway ne peut pas être modifiée
 
-Une NAT gateway se crée et se supprime : l'API n'offre aucun endpoint de mise à jour pour les NAT gateways, et rien ne peut être modifié après la création — ni son nom, ni son adresse, ni sa bande passante. Seules ses cibles changent, par attachement et détachement.
+Une NAT gateway se crée et se supprime : l'API n'offre aucun endpoint de mise à jour pour les NAT gateways, et rien ne peut être modifié après la création — ni son nom, ni son IP publique, ni sa bande passante. Seules ses cibles changent, par attachement et détachement.
 
 :::warning
 Si une NAT gateway ne correspond pas à vos besoins, supprimez-la et créez-en une nouvelle avec les bons paramètres.
