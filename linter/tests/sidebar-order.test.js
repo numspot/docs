@@ -161,6 +161,7 @@ test('network-v2 level 1: children pinned to the fixed reading order (no highlig
   const items = [
     cat('Networking (multi-region)', 'section-title network-v2', [
       cat('Subnets', undefined, [doc('docs/network-v2/subnets/concepts')]),
+      cat('Client VPNs', undefined, [doc('docs/network-v2/client-vpns/concepts')]),
       doc('docs/network-v2/quickstart', 'Quickstart'),
       cat('VPC peerings', undefined, [doc('docs/network-v2/vpc-peerings/concepts')]),
       doc('docs/network-v2/concepts', 'About networking'),
@@ -180,6 +181,7 @@ test('network-v2 level 1: children pinned to the fixed reading order (no highlig
       'Route tables',
       'NAT gateways',
       'VPC peerings',
+      'Client VPNs',
     ],
   );
 });

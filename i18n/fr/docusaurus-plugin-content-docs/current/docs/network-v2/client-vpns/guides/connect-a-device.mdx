@@ -1,0 +1,74 @@
+---
+title: Connecter un appareil à un client VPN
+description: "Connecter un ordinateur ou un téléphone avec OpenVPN : emplacement des fichiers, ligne de commande, profil en un seul fichier et vérification de la connexion."
+sidebar_label: Connecter un appareil
+sidebar_position: 1
+draft: false
+last_update:
+  date: 2026-12-28
+---
+
+# Connecter un appareil à un client VPN
+
+Ce guide explique comment connecter un appareil avec son profil de [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network).
+
+## Avant de commencer
+
+- Le client VPN a au moins un serveur à l'état `READY`.
+- Le [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) à joindre est attaché, à l'état `READY`.
+- Vous disposez des deux fichiers du [profil](/fr/docs/network-v2/client-vpns/actions/create-profile/) : `profile-<id>.ovpn` et `profile-<id>.key`.
+- OpenVPN 2.5 ou une version ultérieure est installé sur l'appareil. Les versions antérieures ne peuvent pas lire le profil.
+
+## Se connecter en ligne de commande
+
+1. Placez les deux fichiers dans le même dossier, sans les renommer.
+
+2. Depuis ce dossier, démarrez OpenVPN avec les droits d'administrateur. Sous Linux et macOS :
+
+    ```bash
+    PROFILE_ID=your-profile-id
+    sudo openvpn --config "profile-$PROFILE_ID.ovpn"
+    ```
+
+3. L'appareil est connecté lorsque la ligne `Initialization Sequence Completed` apparaît. Laissez le programme ouvert. Appuyez sur `Ctrl+C` pour vous déconnecter.
+
+OpenVPN cherche la clé dans le dossier depuis lequel il est démarré. Pour le démarrer depuis un autre dossier, ajoutez l'option `--cd` suivie du chemin du dossier qui contient les deux fichiers, avant `--config`.
+
+## Se connecter avec une application qui importe un seul fichier
+
+Certaines applications, sur téléphone en particulier, n'importent qu'un seul fichier. Ce fichier doit contenir la clé privée.
+
+Avec la console, téléchargez le fichier complet : consultez [Créer un profil de client VPN](/fr/docs/network-v2/client-vpns/actions/create-profile/). En ligne de commande, créez-le dans le dossier qui contient les deux fichiers :
+
+```bash
+PROFILE_ID=your-profile-id
+(
+  umask 077
+  {
+    sed '/^key /,$d' "profile-$PROFILE_ID.ovpn"
+    echo '<key>'
+    cat "profile-$PROFILE_ID.key"
+    echo '</key>'
+    sed '1,/^key /d' "profile-$PROFILE_ID.ovpn"
+  } > "profile-$PROFILE_ID-complete.ovpn"
+)
+```
+
+:::warning
+Toute personne qui possède le fichier complet peut se connecter. Transférez-le directement sur l'appareil, sans e-mail ni messagerie, et supprimez toutes les copies après l'import.
+:::
+
+## Vérifier la connexion
+
+- Depuis l'appareil, joignez une ressource d'un VPC attaché par son adresse IP privée.
+- Sur la [page d'administration](/fr/docs/network-v2/client-vpns/actions/management-page/), l'appareil apparaît dans « Connected clients » avec le nom de son profil.
+
+Si la connexion échoue, consultez [Résoudre les problèmes d'un client VPN](/fr/docs/network-v2/client-vpns/guides/troubleshooting/).
+
+## Protéger l'accès
+
+- Générez une nouvelle clé pour chaque profil, sur l'appareil qui l'utilise.
+- N'envoyez jamais une clé privée par e-mail, messagerie ou ticket.
+- Chiffrez le disque de l'appareil et verrouillez sa session.
+- N'utilisez pas le même profil sur deux appareils : sur un même serveur, la seconde connexion coupe la première.
+- Filtrez aussi le trafic du réseau des clients dans votre VPC : le client VPN ouvre l'accès à des subnets (sous-réseaux), et non à un seul service.

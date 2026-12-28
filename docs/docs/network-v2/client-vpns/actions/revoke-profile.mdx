@@ -1,0 +1,97 @@
+---
+title: Revoke a client VPN profile
+sidebar_label: Revoke a profile
+sidebar_position: 9
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Revoke a client VPN profile
+
+To remove the access of a device to a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network), delete its profile. The certificate is revoked: the device is disconnected and can no longer connect. The other devices are not affected.
+
+:::warning
+Deleting a profile is irreversible. To give the access back, create another profile with a new key.
+:::
+
+## Permissions
+
+:::info
+These actions require the following IAM permissions:
+
+- **network.clientvpn.update** to delete a profile, whoever created it;
+- **network.clientvpn.get** to list the profiles.
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN.
+
+3. In the **Profiles** tab, open the **Actions** menu of the profile to delete, then click **Delete**. The **Delete a client profile** dialog appears.
+
+4. Type the name of the profile to confirm.
+
+5. Click **Delete permanently**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Find the profile
+
+The `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/profiles` request lets you list the profiles of the client VPN whose ID is given as the `clientVpnId` path parameter. If the response contains a `nextPageToken` field, the list continues on the next page.
+
+An empty list can also mean that the client VPN ID is wrong: check it.
+
+**Example response**
+
+```json
+{
+  "items": [
+    {
+      "id": "00000000-0000-7000-8000-000000000040",
+      "clientVpnId": "00000000-0000-7000-8000-000000000010",
+      "name": "laptop-alice",
+      "description": "Laptop of Alice",
+      "serial": "0x1A2B3C4D5E6F708192A3B4C5D6E7F80910111213",
+      "expiresAt": "2027-12-28T10:30:00Z",
+      "status": "READY",
+      "statusReason": "Issued",
+      "statusMessage": "the profile is ready",
+      "createdAt": "2026-12-28T10:30:00Z",
+      "updatedAt": "2026-12-28T10:30:00Z"
+    }
+  ]
+}
+```
+
+### Delete the profile
+
+The `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}/profiles/{profileId}` request lets you delete the profile whose ID is given as the `profileId` path parameter.
+
+The deletion is asynchronous: the request returns `202`. Poll the profile until the request returns `404`. The name of the profile can then be used again.
+
+    </TabItem>
+</Tabs>
+
+## Lost or stolen device
+
+1. Delete every profile of the device immediately, in each client VPN.
+2. Close the Numspot sessions of its user, and replace the credentials stored on the device.
+3. Check the list of profiles and of VPC attachments. Delete those that nobody in your organization recognizes.
+4. If the password of the management page was stored on the device, [change it](/docs/network-v2/client-vpns/actions/management-page/).
+5. For the new device, [create a profile](/docs/network-v2/client-vpns/actions/create-profile/) with a new key.
+
+## Departure of a user
+
+Deleting the Numspot account of a user does not disconnect their devices: a device connects with its profile, not with an account. Delete the profiles of their devices, then change the password of the management page if they knew it.

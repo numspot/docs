@@ -1,0 +1,114 @@
+---
+title: Client VPNs - Concepts
+sidebar_label: À propos des client VPN
+description: "Comment un client VPN donne à des appareils distants l'accès à vos VPC : serveurs, attachements de VPC, profils, réseau des clients, page d'administration, états, permissions et limites."
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# À propos des client VPN
+
+<ActionsSummary />
+
+Un client VPN (Virtual Private Network) donne à des appareils distants l'accès aux [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) d'un space, à travers un tunnel chiffré. Les appareils se connectent avec OpenVPN 2.5 ou une version ultérieure.
+
+Un client VPN est composé des éléments suivants :
+
+| Élément | Rôle |
+| --- | --- |
+| Client VPN | Le service créé dans le space, avec le réseau dans lequel ses appareils prennent leurs adresses |
+| Serveur | Un nœud dédié avec sa propre adresse publique, dans une région. Les appareils se connectent à n'importe quel serveur du client VPN |
+| Attachement de VPC | Le lien entre le client VPN et un VPC. Les appareils connectés joignent les [subnets](/fr/docs/network-v2/subnets/concepts/) (sous-réseaux) du VPC attaché |
+| Profil | L'accès d'un appareil : un certificat et un fichier de configuration OpenVPN (`.ovpn`) |
+| Page d'administration | Une page web en lecture seule, sur une adresse privée, qui affiche l'état en direct du client VPN |
+
+Pour mettre en service un client VPN :
+
+1. [Créez le client VPN](/fr/docs/network-v2/client-vpns/actions/create/).
+2. [Ajoutez un ou plusieurs serveurs](/fr/docs/network-v2/client-vpns/actions/manage-servers/).
+3. [Attachez le VPC à joindre](/fr/docs/network-v2/client-vpns/actions/attach-vpc/).
+4. [Créez un profil par appareil](/fr/docs/network-v2/client-vpns/actions/create-profile/).
+5. [Connectez l'appareil](/fr/docs/network-v2/client-vpns/guides/connect-a-device/).
+
+## Réseau des clients
+
+Le réseau des clients (`clientCidr`) est la plage dans laquelle les appareils connectés prennent leurs adresses. Il est choisi à la création et n'est pas modifiable. La valeur par défaut est `10.8.0.0/16`.
+
+Le réseau des clients doit :
+
+- être un réseau IPv4 privé, au sein de `10.0.0.0/8`, `172.16.0.0/12` ou `192.168.0.0/16` ;
+- avoir une longueur de préfixe de `/12` à `/25`, et être donné par son adresse de réseau ;
+- ne chevaucher ni les subnets des VPC à attacher, ni les réseaux locaux des appareils.
+
+Deux client VPN peuvent avoir le même réseau des clients, sauf s'ils sont attachés au même VPC. Dans ce cas, l'attachement le plus ancien est servi et le plus récent reste `PENDING`.
+
+## Serveurs
+
+Chaque serveur est une unité de capacité dans une région. Ajoutez des serveurs dans plusieurs régions pour la résilience : lorsqu'un serveur est retiré, ses appareils se reconnectent à un autre serveur du client VPN.
+
+Le réseau des clients est partagé également entre les serveurs : entier pour un serveur, en moitiés pour deux, en quarts pour trois ou quatre, en huitièmes jusqu'à huit et en seizièmes jusqu'à seize. L'ajout du deuxième, du troisième, du cinquième ou du neuvième serveur partage à nouveau le réseau : tous les appareils se reconnectent avec une nouvelle adresse.
+
+## Profils et clés
+
+Un profil identifie un appareil, et non une personne. Créez un profil par appareil : vous pouvez ainsi révoquer l'accès d'un appareil sans affecter les autres.
+
+Un profil repose sur trois éléments :
+
+- la **clé privée** est générée sur l'appareil ou dans votre navigateur. Elle n'est jamais envoyée à Numspot, qui ne peut pas la redonner ;
+- la **demande de certificat**, ou CSR (Certificate Signing Request), est produite à partir de la clé et ne contient aucun secret. Vous la fournissez à la création du profil ;
+- le **fichier OpenVPN** (`.ovpn`) contient les adresses des serveurs et le certificat de l'appareil. Il ne contient pas la clé privée et peut être téléchargé autant de fois que nécessaire.
+
+Le certificat d'un profil est valable un an et n'est pas renouvelé automatiquement : consultez [Renouveler ou récupérer un profil](/fr/docs/network-v2/client-vpns/guides/renew-a-profile/).
+
+## Portée des accès
+
+Chaque profil d'un client VPN joint tout ce qui est attaché à ce client VPN. Pour donner à deux groupes d'utilisateurs l'accès à des ressources différentes, créez un client VPN par groupe.
+
+Un attachement ouvre tous les subnets du VPC, y compris ceux créés ultérieurement. Avec l'API, vous pouvez le restreindre à une liste de subnets.
+
+## Page d'administration
+
+La page d'administration affiche les serveurs, les appareils connectés, les VPC attachés et les profils. Elle est en lecture seule : les modifications se font avec la console ou l'API.
+
+Elle est exposée sur une adresse privée, sur le port 8443, dans le subnet choisi à la création du client VPN. Elle est fermée tant que vous n'avez pas [défini son mot de passe](/fr/docs/network-v2/client-vpns/actions/management-page/).
+
+## Valeurs d'état
+
+Un client VPN, ses serveurs, ses attachements de VPC et ses profils sont toujours dans l'un des états suivants :
+
+| État | Description |
+| --- | --- |
+| `PENDING` | La demande est acceptée et en cours de traitement. Un attachement de VPC reste aussi dans cet état tant que le VPC ne peut pas être servi |
+| `READY` | La ressource est opérationnelle |
+| `FAILED` | La demande a été rejetée. Pour un profil, la demande de certificat a été refusée ou le certificat a expiré |
+| `DELETING` | La ressource est en cours de suppression |
+
+Les profils et les attachements de VPC portent aussi un champ `statusReason`, qui donne la raison de l'état : consultez [Résoudre les problèmes d'un client VPN](/fr/docs/network-v2/client-vpns/guides/troubleshooting/).
+
+## Permissions IAM
+
+Les permissions IAM (Identity and Access Management) s'appliquent au client VPN dans son ensemble : il n'existe pas de permission sur un seul profil, serveur ou attachement.
+
+| Permission | Permet de |
+| --- | --- |
+| **network.clientvpn.get** | Consulter le client VPN, ses serveurs, ses attachements et ses profils, y compris le fichier OpenVPN de chaque profil |
+| **network.clientvpn.create** | Créer un client VPN |
+| **network.clientvpn.update** | Modifier la configuration, gérer les serveurs, les attachements et les profils, et définir le mot de passe de la page d'administration |
+| **network.clientvpn.delete** | Supprimer le client VPN |
+
+L'attachement d'un VPC nécessite aussi la permission **network.vpc.update** sur ce VPC.
+
+## Limites
+
+| Élément | Limite |
+| --- | --- |
+| Serveurs par client VPN | 16 |
+| Subnets listés dans un attachement de VPC | 64 |
+| Peerings (appairages) par VPC | 32. Chaque client VPN attaché en utilise un, en plus des [VPC peerings](/fr/docs/network-v2/vpc-peerings/concepts/) |
+| Nom d'un client VPN ou d'un profil | 63 caractères : lettres minuscules, chiffres et tirets, avec une lettre au début et sans tiret à la fin |
+| Description d'un profil | 256 caractères |
+| Clé d'un profil | ECDSA (Elliptic Curve Digital Signature Algorithm), courbe P-384 ou P-521 |
+| Tags par client VPN | 20 |

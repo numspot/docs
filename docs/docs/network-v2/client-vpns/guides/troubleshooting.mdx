@@ -1,0 +1,87 @@
+---
+title: Troubleshoot a client VPN
+description: "Client VPN statuses and their reasons, refused requests, connection errors of OpenVPN and access to the management page: causes and solutions."
+sidebar_label: Troubleshooting
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-28
+---
+
+# Troubleshoot a client VPN
+
+This guide lists the errors of a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network), their causes and what to do.
+
+If you contact the [Numspot support](mailto:support-client@numspot.com), give the ID of the client VPN, the ID and the serial number of the profile, the time of the error and the OpenVPN log. Never send a private key, a complete file or a password.
+
+## The request is refused
+
+| Response | Cause | Solution |
+| --- | --- | --- |
+| `400` | A parameter is not valid: name, client network, certificate request or password hash | Correct the parameter given in the error detail |
+| `401` | The access token is missing or has expired | Get a new token |
+| `403` | You do not have the required permission on this client VPN | Contact an administrator of your space |
+| `404` | The resource does not exist in this space, or belongs to another client VPN | Check the identifiers |
+| `409` | The name is already used, the [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) is already attached, or the region cannot host servers yet | Choose another name, check the attachments, or choose another region |
+| `500` on an update or a password change | The client VPN changed during the call. Nothing is written | Send the request again |
+| No response when a profile is created | The request may have been accepted | Look for the name in the list of profiles. If you no longer have the key, delete the profile, wait for the `404` response, then create it again |
+
+## The VPC attachment stays pending
+
+The `statusReason` field gives the reason, and the console displays it in the list. The attachment is served without a new request once the cause is resolved. An attachment in the `READY` state returns to `PENDING` if the VPC is no longer served.
+
+| Reason | Cause | Solution |
+| --- | --- | --- |
+| `ClientNetworkConflict` | Another client VPN, whose client network overlaps this one, was attached to the VPC before | Detach the VPC from the other client VPN, or use a client VPN with another client network |
+| `Overlap` | A subnet of the VPC overlaps the client network, or a subnet to reach overlaps a subnet of a VPC attached earlier | Delete this subnet. In the second case, you can also detach the other VPC, or attach this one again with other `subnetIds` |
+| `SubnetNotFound` | A subnet of `subnetIds` is not in the VPC, or the VPC has no subnet | Create a subnet, or attach the VPC again with other `subnetIds` |
+| `VPCNotFound` | The VPC is being created, or it was deleted | Wait. If the VPC was deleted, delete the attachment |
+| `VPCAlreadyBound` | The VPC is attached twice to the client VPN | Delete this attachment |
+| `PeeringPending` | The link with the VPC is being created | Wait. If this state lasts, check that the VPC has not reached its limit of 32 peerings |
+| `RoutePending` | The routes are being created | Wait |
+
+If another reason is displayed and lasts, contact the support.
+
+## The profile stays pending
+
+| Reason | Cause | Solution |
+| --- | --- | --- |
+| `NoEndpoint` | No server of the client VPN has a public address yet | [Add a server](/docs/network-v2/client-vpns/actions/manage-servers/), or wait until it is ready |
+| `Signing`, `SigningFailed`, `SeedUnavailable`, `RenderFailed` | The profile is being prepared, or a step is being retried | Wait. If this state lasts, contact the support |
+
+## The profile has failed
+
+A profile in the `FAILED` state gives no access and keeps its name. Delete it, wait until the deletion is complete, then create another one.
+
+| Reason | Cause | Solution |
+| --- | --- | --- |
+| `InvalidCSR` | The certificate request is refused. The `statusMessage` field gives the detail | Generate the key and the request again with the commands of [Create a client VPN profile](/docs/network-v2/client-vpns/actions/create-profile/#choose-how-to-generate-the-key) |
+| `NameTaken` | Another profile of the client VPN has this name | Choose another name |
+| `Expired` | The certificate has expired | [Create a new profile](/docs/network-v2/client-vpns/guides/renew-a-profile/) with a new key |
+
+## The device does not connect
+
+| OpenVPN message | Cause | Solution |
+| --- | --- | --- |
+| `No such file or directory` on the `.key` file | OpenVPN is not started from the folder that contains the key, or the key was renamed | Start OpenVPN from this folder and check the name of the key |
+| `Cannot load private key file` | The key is not the key of this profile | Find the right key, or create another profile |
+| `Unrecognized option` with `data-ciphers` or `tls-crypt-v2` | The version of OpenVPN is earlier than 2.5 | Update OpenVPN |
+| `Cannot allocate TUN/TAP dev` | OpenVPN does not have administrator rights | Start it with administrator rights |
+| `AUTH_FAILED` | The profile was deleted, or is not active on the servers yet | Check that the profile is in the list. If it was just created, try again after a minute |
+| `Server poll timeout` or `TLS key negotiation failed` | No server responds: the network of the device blocks the connection, or the file contains old addresses | Try from another network, download the OpenVPN file again, and check that a server is `READY` |
+
+## The device is connected but reaches nothing
+
+- Check that the VPC is attached to this client VPN, with the status `READY`.
+- If the VPC was attached while the device was connected with a version of OpenVPN earlier than 2.7, reconnect the device.
+- Check that your filtering rules allow the client network of the client VPN.
+- Check that the local network of the device does not use the same addresses as the VPC. Otherwise, try from another network.
+
+## The management page does not open
+
+| Symptom | Cause | Solution |
+| --- | --- | --- |
+| The page does not respond | The device is neither in the subnet of the page, nor connected to the client VPN with the VPC of this subnet attached | See [Open the management page](/docs/network-v2/client-vpns/actions/management-page/#open-the-management-page) |
+| The browser displays a certificate warning | The page is opened by its address | This warning is expected. Check the address before you continue |
+| `No password is set for this page` | The page has no password yet | [Set the password](/docs/network-v2/client-vpns/actions/management-page/) |
+| `Invalid user name or password` | The user name is not `admin`, or the password was changed | Wait a minute and a half after a change, or set a new password |

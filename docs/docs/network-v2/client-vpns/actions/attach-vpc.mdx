@@ -1,0 +1,121 @@
+---
+title: Attach or detach a VPC from a client VPN
+sidebar_label: Attach or detach a VPC
+sidebar_position: 7
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Attach or detach a VPC
+
+You can attach one or more [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) to a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network). The connected devices then reach the [subnets](/docs/network-v2/subnets/concepts/) of these VPC.
+
+The following conditions apply:
+
+- no subnet of the VPC overlaps the client network of the client VPN;
+- no subnet to reach overlaps a subnet to reach of a VPC attached earlier;
+- two client VPNs attached to the same VPC have client networks that do not overlap;
+- the VPC has fewer than 32 peerings, including its [VPC peerings](/docs/network-v2/vpc-peerings/concepts/).
+
+If a condition is not met, the attachment stays `PENDING`. It is served without a new request once the cause is resolved.
+
+## Permissions
+
+:::info
+These actions require the following IAM permissions:
+
+- **network.clientvpn.update** to attach or detach a VPC;
+- **network.vpc.update** on the VPC, to attach it;
+- **network.clientvpn.get** to list the attachments.
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+### Attach a VPC
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN.
+
+3. In the **Attached VPCs** tab, click **Attach a VPC**. The **Attaching a VPC to the client VPN** dialog appears.
+
+4. In the "VPC" field, select the VPC to attach. The devices reach all its subnets, including the subnets created later.
+
+5. Click **Attach a VPC**. The attachment appears in the list with the status "Pending", then "Ready". If it stays "Pending", the list shows the reason.
+
+### Detach a VPC
+
+1. In the **Attached VPCs** tab, open the **Actions** menu of the VPC to detach, then click **Detach the VPC**.
+
+2. Type the VPC name and ID displayed in the dialog to confirm, then click **Delete permanently**. Only the attachment is deleted: the VPC is kept.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Attach a VPC
+
+The `POST /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments` request lets you attach a VPC to the client VPN whose ID is given as the `clientVpnId` path parameter.
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `vpcId` | 00000000-0000-7000-8000-000000000050 | Identifier of the VPC to attach |
+| `subnetIds` | 00000000-0000-7000-8000-000000000061 | Optional. Identifiers of the subnets to reach, 64 at most. If the list is empty or absent, the devices reach all the subnets of the VPC, including the subnets created later |
+
+The attachment is asynchronous: the request returns `202` with the attachment in the `PENDING` state. Poll the `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments/{vpcAttachmentId}` request until the status becomes `READY` or `FAILED`. If it stays `PENDING`, read the `statusReason` field: see [Troubleshoot a client VPN](/docs/network-v2/client-vpns/guides/troubleshooting/#the-vpc-attachment-stays-pending).
+
+The request returns `404` if the client VPN or the VPC does not exist, and `409` if the VPC is already attached to the client VPN.
+
+**Example request**
+
+```json
+{
+  "vpcId": "00000000-0000-7000-8000-000000000050",
+  "subnetIds": [
+    "00000000-0000-7000-8000-000000000061"
+  ]
+}
+```
+
+**Example response**
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000030",
+  "clientVpnId": "00000000-0000-7000-8000-000000000010",
+  "vpcId": "00000000-0000-7000-8000-000000000050",
+  "subnetIds": [
+    "00000000-0000-7000-8000-000000000061"
+  ],
+  "status": "PENDING",
+  "statusReason": "",
+  "statusMessage": "",
+  "createdAt": "2026-12-28T10:20:00Z",
+  "updatedAt": "2026-12-28T10:20:00Z"
+}
+```
+
+### List the attachments
+
+The `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments` request lets you list the VPC attached to the client VPN.
+
+### Detach a VPC
+
+The `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments/{vpcAttachmentId}` request lets you detach the VPC whose attachment ID is given as the `vpcAttachmentId` path parameter.
+
+The deletion is asynchronous: the request returns `202`. Poll the attachment until the request returns `404`. The devices lose the routes to the VPC.
+
+    </TabItem>
+</Tabs>
+
+## Effect on the connected devices
+
+With OpenVPN 2.7, a connected device receives the new routes without reconnecting, with a brief interruption of its traffic. With an earlier version, the device receives them at its next connection.

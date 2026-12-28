@@ -1,0 +1,102 @@
+---
+title: Add or remove a client VPN server
+sidebar_label: Add or remove a server
+sidebar_position: 6
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Add or remove a client VPN server
+
+The devices connect to the servers of a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network). Each server is a dedicated node with its own public address, in the region of your choice. A client VPN has up to 16 servers.
+
+:::warning
+Adding the second, third, fifth or ninth server shares the client network again: every device reconnects with a new address.
+:::
+
+## Permissions
+
+:::info
+These actions require the following IAM permissions:
+
+- **network.clientvpn.update** to add or remove a server;
+- **network.clientvpn.get** to list the servers.
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+### Add a server
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN.
+
+3. In the **VPN servers** tab, click **Add a server**. The **Add a server to the client VPN** dialog appears.
+
+4. In the "Region" field, select a region. Only active regions of the space are listed.
+
+5. Click **Add a server**. The server appears in the list with the status "Pending", then "Ready".
+
+### Remove a server
+
+1. In the **VPN servers** tab, open the **Actions** menu of the server to remove, then click **Delete**.
+
+2. Type the ID of the server to confirm, then click **Delete permanently**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Add a server
+
+The `POST /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers` request lets you add a server to the client VPN whose ID is given as the `clientVpnId` path parameter. The `region` parameter must be one of the active regions of the space.
+
+The creation is asynchronous: the request returns `202` with the server in the `PENDING` state. Poll the `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers/{serverId}` request until the status becomes `READY` or `FAILED`.
+
+The request returns `400` if the region is not active in the space, and `409` if this region cannot host client VPN servers yet.
+
+**Example request**
+
+```json
+{
+  "region": "eu-west-2"
+}
+```
+
+**Example response**
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000020",
+  "clientVpnId": "00000000-0000-7000-8000-000000000010",
+  "region": "eu-west-2",
+  "status": "PENDING",
+  "createdAt": "2026-12-28T10:10:00Z",
+  "updatedAt": "2026-12-28T10:10:00Z"
+}
+```
+
+### List the servers
+
+The `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers` request lets you list the servers of the client VPN.
+
+### Remove a server
+
+The `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers/{serverId}` request lets you remove the server whose ID is given as the `serverId` path parameter.
+
+The deletion is asynchronous: the request returns `202`. Poll the server until the request returns `404`. The devices connected to the removed server reconnect to another server of the client VPN.
+
+    </TabItem>
+</Tabs>
+
+## Effect on the profiles
+
+The OpenVPN file of each profile lists the servers of the client VPN. It is updated when the servers change, but the copy on a device is not. After adding or removing a server, download the file again and replace the one on each device: see [Renew or recover a profile](/docs/network-v2/client-vpns/guides/renew-a-profile/).

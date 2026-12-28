@@ -1,0 +1,87 @@
+---
+title: Résoudre les problèmes d'un client VPN
+description: "États d'un client VPN et leurs raisons, requêtes refusées, erreurs de connexion d'OpenVPN et accès à la page d'administration : causes et solutions."
+sidebar_label: Résolution des problèmes
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-28
+---
+
+# Résoudre les problèmes d'un client VPN
+
+Ce guide liste les erreurs d'un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network), leurs causes et la marche à suivre.
+
+Si vous contactez le [support Numspot](mailto:support-client@numspot.com), indiquez l'ID du client VPN, l'ID et le numéro de série du profil, l'heure de l'erreur et le journal d'OpenVPN. N'envoyez jamais de clé privée, de fichier complet ni de mot de passe.
+
+## La requête est refusée
+
+| Réponse | Cause | Solution |
+| --- | --- | --- |
+| `400` | Un paramètre n'est pas valide : nom, réseau des clients, demande de certificat ou empreinte du mot de passe | Corrigez le paramètre indiqué dans le détail de l'erreur |
+| `401` | Le jeton d'accès est absent ou a expiré | Obtenez un nouveau jeton |
+| `403` | Vous n'avez pas la permission requise sur ce client VPN | Contactez un administrateur de votre space |
+| `404` | La ressource n'existe pas dans ce space, ou appartient à un autre client VPN | Vérifiez les identifiants |
+| `409` | Le nom est déjà utilisé, le [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) est déjà attaché, ou la région ne peut pas encore héberger de serveurs | Choisissez un autre nom, vérifiez les attachements, ou choisissez une autre région |
+| `500` lors d'une modification ou d'un changement de mot de passe | Le client VPN a changé pendant l'appel. Rien n'est écrit | Renvoyez la requête |
+| Aucune réponse à la création d'un profil | La demande a pu être acceptée | Cherchez le nom dans la liste des profils. Si vous n'avez plus la clé, supprimez le profil, attendez la réponse `404`, puis recréez-le |
+
+## L'attachement de VPC reste en attente
+
+Le champ `statusReason` donne la raison, et la console l'affiche dans la liste. L'attachement est servi sans nouvelle demande une fois la cause résolue. Un attachement à l'état `READY` revient à `PENDING` si le VPC n'est plus servi.
+
+| Raison | Cause | Solution |
+| --- | --- | --- |
+| `ClientNetworkConflict` | Un autre client VPN, dont le réseau des clients chevauche celui-ci, a été attaché au VPC auparavant | Détachez le VPC de l'autre client VPN, ou utilisez un client VPN avec un autre réseau des clients |
+| `Overlap` | Un subnet (sous-réseau) du VPC chevauche le réseau des clients, ou un subnet à joindre chevauche un subnet d'un VPC attaché auparavant | Supprimez ce subnet. Dans le second cas, vous pouvez aussi détacher l'autre VPC, ou attacher à nouveau celui-ci avec d'autres `subnetIds` |
+| `SubnetNotFound` | Un subnet de `subnetIds` n'est pas dans le VPC, ou le VPC n'a aucun subnet | Créez un subnet, ou attachez à nouveau le VPC avec d'autres `subnetIds` |
+| `VPCNotFound` | Le VPC est en cours de création, ou il a été supprimé | Attendez. Si le VPC a été supprimé, supprimez l'attachement |
+| `VPCAlreadyBound` | Le VPC est attaché deux fois au client VPN | Supprimez cet attachement |
+| `PeeringPending` | Le lien avec le VPC est en cours de création | Attendez. Si cet état dure, vérifiez que le VPC n'a pas atteint sa limite de 32 peerings (appairages) |
+| `RoutePending` | Les routes sont en cours de création | Attendez |
+
+Si une autre raison s'affiche et dure, contactez le support.
+
+## Le profil reste en attente
+
+| Raison | Cause | Solution |
+| --- | --- | --- |
+| `NoEndpoint` | Aucun serveur du client VPN n'a encore d'adresse publique | [Ajoutez un serveur](/fr/docs/network-v2/client-vpns/actions/manage-servers/), ou attendez qu'il soit prêt |
+| `Signing`, `SigningFailed`, `SeedUnavailable`, `RenderFailed` | Le profil est en préparation, ou une étape est relancée | Attendez. Si cet état dure, contactez le support |
+
+## Le profil est en échec
+
+Un profil à l'état `FAILED` ne donne aucun accès et conserve son nom. Supprimez-le, attendez la fin de la suppression, puis créez-en un autre.
+
+| Raison | Cause | Solution |
+| --- | --- | --- |
+| `InvalidCSR` | La demande de certificat est refusée. Le champ `statusMessage` donne le détail | Générez à nouveau la clé et la demande avec les commandes de [Créer un profil de client VPN](/fr/docs/network-v2/client-vpns/actions/create-profile/#choisir-comment-générer-la-clé) |
+| `NameTaken` | Un autre profil du client VPN porte ce nom | Choisissez un autre nom |
+| `Expired` | Le certificat a expiré | [Créez un nouveau profil](/fr/docs/network-v2/client-vpns/guides/renew-a-profile/) avec une nouvelle clé |
+
+## L'appareil ne se connecte pas
+
+| Message d'OpenVPN | Cause | Solution |
+| --- | --- | --- |
+| `No such file or directory` sur le fichier `.key` | OpenVPN n'est pas démarré depuis le dossier qui contient la clé, ou la clé a été renommée | Démarrez OpenVPN depuis ce dossier et vérifiez le nom de la clé |
+| `Cannot load private key file` | La clé n'est pas celle de ce profil | Retrouvez la bonne clé, ou créez un autre profil |
+| `Unrecognized option` avec `data-ciphers` ou `tls-crypt-v2` | La version d'OpenVPN est antérieure à la 2.5 | Mettez à jour OpenVPN |
+| `Cannot allocate TUN/TAP dev` | OpenVPN n'a pas les droits d'administrateur | Démarrez-le avec les droits d'administrateur |
+| `AUTH_FAILED` | Le profil a été supprimé, ou n'est pas encore actif sur les serveurs | Vérifiez que le profil est dans la liste. S'il vient d'être créé, réessayez après une minute |
+| `Server poll timeout` ou `TLS key negotiation failed` | Aucun serveur ne répond : le réseau de l'appareil bloque la connexion, ou le fichier contient d'anciennes adresses | Essayez depuis un autre réseau, téléchargez à nouveau le fichier OpenVPN, et vérifiez qu'un serveur est `READY` |
+
+## L'appareil est connecté mais ne joint rien
+
+- Vérifiez que le VPC est attaché à ce client VPN, à l'état `READY`.
+- Si le VPC a été attaché pendant que l'appareil était connecté avec une version d'OpenVPN antérieure à la 2.7, reconnectez l'appareil.
+- Vérifiez que vos règles de filtrage autorisent le réseau des clients du client VPN.
+- Vérifiez que le réseau local de l'appareil n'utilise pas les mêmes adresses que le VPC. Sinon, essayez depuis un autre réseau.
+
+## La page d'administration ne s'ouvre pas
+
+| Symptôme | Cause | Solution |
+| --- | --- | --- |
+| La page ne répond pas | L'appareil n'est ni dans le subnet de la page, ni connecté au client VPN avec le VPC de ce subnet attaché | Consultez [Ouvrir la page d'administration](/fr/docs/network-v2/client-vpns/actions/management-page/#ouvrir-la-page-dadministration) |
+| Le navigateur affiche un avertissement de certificat | La page est ouverte par son adresse | Cet avertissement est attendu. Vérifiez l'adresse avant de continuer |
+| `No password is set for this page` | La page n'a pas encore de mot de passe | [Définissez le mot de passe](/fr/docs/network-v2/client-vpns/actions/management-page/) |
+| `Invalid user name or password` | Le nom d'utilisateur n'est pas `admin`, ou le mot de passe a été changé | Attendez une minute et demie après un changement, ou définissez un nouveau mot de passe |

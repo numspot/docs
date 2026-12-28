@@ -1,0 +1,53 @@
+---
+title: Supprimer un client VPN
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Supprimer un client VPN
+
+Vous pouvez supprimer un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) d'un space lorsque vous n'en avez plus besoin.
+
+:::warning
+La suppression d'un client VPN est irréversible. Les appareils connectés sont déconnectés et tous les profils de ce client VPN cessent de fonctionner.
+:::
+
+## Permissions
+
+:::info
+Cette action nécessite la permission IAM suivante :
+
+- **network.clientvpn.delete**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**.
+
+3. Dans la liste des client VPN, ouvrez le menu **Actions** du client VPN à supprimer, puis cliquez sur **Supprimer**. La fenêtre **Suppression d'un client VPN** apparaît. L'action n'est pas disponible tant que le client VPN a le statut « En attente ».
+
+4. Saisissez le nom du client VPN pour confirmer.
+
+5. Cliquez sur **Supprimer définitivement**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}` permet de supprimer le client VPN dont l'ID est donné en paramètre de chemin `clientVpnId`.
+
+La suppression est asynchrone : la requête renvoie `202` avec le client VPN à l'état `DELETING`. Interrogez la requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}` jusqu'à ce qu'elle renvoie `404` pour confirmer que la suppression est terminée.
+
+    </TabItem>
+</Tabs>

@@ -1,0 +1,53 @@
+---
+title: Renew or recover a client VPN profile
+description: "Replace a client VPN profile before it expires, recover a lost OpenVPN file and update the devices after a change of servers."
+sidebar_label: Renew or recover a profile
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-28
+---
+
+# Renew or recover a client VPN profile
+
+This guide explains what to do when a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) profile expires, when a file is lost, or when the servers change.
+
+| Situation | Action | New key |
+| --- | --- | --- |
+| The profile expires soon | Create a new profile, then delete the old one | Yes |
+| The profile has expired | Delete it, then create a new one | Yes |
+| The private key is lost | Delete the profile, then create a new one | Yes |
+| The OpenVPN file is lost | Download it again | No |
+| The servers or their names changed | Download the OpenVPN file again | No |
+
+## Find the profiles that expire soon
+
+The certificate of a profile is valid for one year. It is not renewed automatically and no notification is sent.
+
+- With the console, the **Profiles** tab shows the expiry date of each profile, and marks "Expires soon" during the last 30 days.
+- With the API, the `expiresAt` field gives the end of validity.
+
+## Renew a profile without interruption
+
+1. [Create a new profile](/docs/network-v2/client-vpns/actions/create-profile/) with a new key and another name, for example `laptop-alice-2027`. The name of the old profile is not available until it is deleted.
+2. Install the new files on the device, then [connect it](/docs/network-v2/client-vpns/guides/connect-a-device/).
+3. [Delete the old profile](/docs/network-v2/client-vpns/actions/revoke-profile/), then its files on the device.
+
+## Replace an expired profile
+
+An expired profile has the status `FAILED`, with the reason `Expired`. Its device can no longer connect, and its name stays in use.
+
+Delete the profile and wait until the API returns `404`, or until it disappears from the list in the console. Then create a new profile, with the same name if needed.
+
+## Replace a lost private key
+
+Numspot never receives the private key and cannot give it back. Delete the profile and create another one, with a new key. If the key may have been stolen, follow the steps of [Lost or stolen device](/docs/network-v2/client-vpns/actions/revoke-profile/#lost-or-stolen-device).
+
+## Update the OpenVPN file
+
+The OpenVPN file lists the servers of the client VPN. It is updated when the servers, the DNS (Domain Name System) zone or the hostname change, but the copy installed on a device is not:
+
+- as long as one of the servers of the old file exists, the device connects to it, but does not know the new servers;
+- if no server of the old file exists, the device can no longer connect.
+
+Download the file again, from the **Actions** menu of the profile in the console or with the `ovpn` field of the API, then replace the file on the device. The private key and the certificate do not change.
