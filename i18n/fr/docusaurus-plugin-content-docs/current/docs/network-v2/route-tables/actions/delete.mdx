@@ -3,7 +3,7 @@ title: Supprimer une route table
 sidebar_position: 5
 draft: false
 last_update:
-  date: 2026-12-14
+  date: 2026-12-28
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -12,10 +12,6 @@ import Walkthrough from '@site/src/components/Walkthrough';
 # Supprimer une route table
 
 Vous pouvez supprimer une [route table](/fr/docs/network-v2/route-tables/concepts/) (table de routage) d'un space lorsque vous n'en avez plus besoin.
-
-:::warning
-La route table par défaut d'un [VPC](/fr/docs/network-v2/vpc/concepts/) ne peut pas être supprimée : la requête renvoie `409`.
-:::
 
 <Tabs>
     <TabItem value="console" label="Console" default>
@@ -52,7 +48,7 @@ La requête `DELETE /network/spaces/{spaceId}/routeTables/{routeTableId}` permet
 
 La suppression est asynchrone : la requête renvoie `202` avec l'état actuel de la route table et une `statusUrl` à interroger. Interrogez la requête `GET /network/spaces/{spaceId}/routeTables/{routeTableId}` jusqu'à ce qu'elle renvoie `404` pour confirmer que la suppression est terminée.
 
-Les [subnets](/fr/docs/network-v2/subnets/concepts/) qui référençaient la route table supprimée reviennent à la route table par défaut du VPC.
+Les routes et les route policies de la route table supprimée ne s'appliquent plus à ses [subnets](/fr/docs/network-v2/subnets/concepts/).
 
 ### Exemple de réponse
 
@@ -63,24 +59,45 @@ Les [subnets](/fr/docs/network-v2/subnets/concepts/) qui référençaient la rou
   "name": "rt-egress",
   "isDefault": false,
   "subnetIds": [
-    "cdc-mistral-pod"
+    "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
   ],
   "routes": [
     {
-      "id": "019b3c4f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
+      "id": "10.2.0.0/16/IP",
       "destination": "10.2.0.0/16",
-      "nextHop": "10.0.0.1"
+      "nextHop": "10.0.0.1",
+      "nextHopType": "IP"
     }
   ],
-  "status": "ACTIVE",
+  "policies": [
+    {
+      "name": "web-egress",
+      "priority": 100,
+      "sources": [
+        {
+          "type": "Subnet",
+          "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+        }
+      ],
+      "protocol": "TCP",
+      "ports": [
+        80,
+        443
+      ],
+      "nextHopType": "CloudNatGateway",
+      "nextHopRef": "2ac25e67-15b7-5959-b16a-d4732f214814",
+      "state": "PROGRAMMED"
+    }
+  ],
+  "status": "DELETING",
   "tags": [
     {
       "key": "role",
       "value": "egress"
     }
   ],
-  "createdAt": "2026-12-05T13:00:00Z",
-  "updatedAt": "2026-12-05T13:20:00Z",
+  "createdAt": "2026-12-28T13:00:00Z",
+  "updatedAt": "2026-12-28T13:20:00Z",
   "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
 }
 ```

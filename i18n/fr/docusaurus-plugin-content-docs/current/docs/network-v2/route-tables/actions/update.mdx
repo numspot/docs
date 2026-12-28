@@ -3,7 +3,7 @@ title: Modifier une route table
 sidebar_position: 4
 draft: false
 last_update:
-  date: 2026-12-14
+  date: 2026-12-28
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -11,10 +11,10 @@ import Walkthrough from '@site/src/components/Walkthrough';
 
 # Modifier une route table
 
-Vous pouvez modifier les [subnets](/fr/docs/network-v2/subnets/concepts/) associés à une [route table](/fr/docs/network-v2/route-tables/concepts/) (table de routage), ses routes et ses tags.
+Vous pouvez modifier les [subnets](/fr/docs/network-v2/subnets/concepts/) associés à une [route table](/fr/docs/network-v2/route-tables/concepts/) (table de routage), ses routes, ses [route policies](/fr/docs/network-v2/route-tables/concepts/#route-policies) et ses tags.
 
 :::warning
-Les tableaux `subnetIds` et `routes` sont remplacés intégralement par les valeurs envoyées dans la requête : les subnets et les routes absents de la requête sont retirés. La route LOCAL immuable est préservée automatiquement.
+Les tableaux `subnetIds`, `routes` et `policies` sont remplacés intégralement par les valeurs envoyées dans la requête : les subnets, les routes et les route policies absents de la requête sont retirés.
 :::
 
 <Tabs>
@@ -27,9 +27,9 @@ Les tableaux `subnetIds` et `routes` sont remplacés intégralement par les vale
   height={931}
   steps={[
     { img: "/img/walkthrough/network-v2/route-tables/04-routes.png", text: "Ouvrez la page de détail de la route table, puis sélectionnez l'onglet « Routes »." },
-    { img: "/img/walkthrough/network-v2/route-tables/04-routes.png", text: "Cliquez sur « + Ajouter une route »." },
+    { img: "/img/walkthrough/network-v2/route-tables/04-routes.png", text: "Cliquez sur « Ajouter une route »." },
     { img: "/img/walkthrough/network-v2/route-tables/05-add-route.png", text: "Saisissez la destination au format CIDR (par exemple 0.0.0.0/0), choisissez le type de Next-Hop (Adresse IP, NAT Gateway ou VPC Peering), puis saisissez le Next-Hop." },
-    { img: "/img/walkthrough/network-v2/route-tables/05-add-route.png", text: "Confirmez : la route apparaît dans l'onglet Routes. Utilisez le lien « Gérer les sous-réseaux » de la page de détail pour modifier les subnets associés." },
+    { img: "/img/walkthrough/network-v2/route-tables/05-add-route.png", text: "Confirmez : la route apparaît dans l'onglet Routes. Utilisez le lien « Gérer les subnets » de la page de détail pour modifier les subnets associés." },
   ]}
 />
 
@@ -37,7 +37,7 @@ Les tableaux `subnetIds` et `routes` sont remplacés intégralement par les vale
 
 2. Dans le menu latéral, cliquez sur **Réseau** → **Route tables**, puis cliquez sur le nom de la route table à modifier.
 
-3. Dans l'onglet **Routes**, cliquez sur **+ Ajouter une route**. Le panneau **Ajouter une route** apparaît.
+3. Dans l'onglet **Routes**, cliquez sur **Ajouter une route**. Le panneau **Ajouter une route** apparaît.
 
 4. Dans le champ « Destination », saisissez la destination au format CIDR, par exemple `0.0.0.0/0`.
 
@@ -45,7 +45,11 @@ Les tableaux `subnetIds` et `routes` sont remplacés intégralement par les vale
 
 6. Dans le champ « Next-Hop », saisissez l'adresse IP du prochain saut ou sélectionnez la ressource cible, puis validez. La route apparaît dans l'onglet **Routes**.
 
-7. Pour modifier les subnets associés à la route table, utilisez le lien **Gérer les sous-réseaux** de la page de détail.
+7. Pour gérer les route policies, ouvrez l'onglet **Route policies**. Cliquez sur **Ajouter une route policy** pour en créer une, ou ouvrez le menu **Actions** d'une route policy pour la modifier ou la supprimer. L'onglet affiche l'état de chaque route policy, et la raison quand elle n'est pas appliquée.
+
+8. Pour modifier les subnets associés à la route table, cliquez sur **Gérer les subnets** sur la page de détail de la route table.
+
+Pour modifier en une fois les subnets, les routes et les route policies, cliquez sur **Modifier**. Le nom et le VPC de la route table ne peuvent pas être modifiés.
 
 
 </TabItem>
@@ -57,33 +61,52 @@ La requête `PUT /network/spaces/{spaceId}/routeTables/{routeTableId}` permet de
 
 La modification est asynchrone : la requête renvoie `202` avec l'état actuel de la route table et une `statusUrl` à interroger jusqu'à ce que les changements soient appliqués.
 
-La modification est partielle : seuls les champs envoyés dans la requête sont modifiés. Trois champs peuvent être modifiés :
+La modification est partielle : seuls les champs envoyés dans la requête sont modifiés. Quatre champs peuvent être modifiés :
 
-- `subnetIds` : remplace l'ensemble des subnets associés à la route table. Les subnets retirés de la liste reviennent à la route table par défaut du [VPC](/fr/docs/network-v2/vpc/concepts/) ;
-- `routes` : remplace toutes les routes de la route table. La route LOCAL immuable, qui dirige le trafic destiné au bloc CIDR du VPC vers le VPC lui-même, est préservée automatiquement ;
+- `subnetIds` : remplace les subnets associés à la route table. Les routes ne s'appliquent plus aux subnets retirés de la liste. Une liste vide applique la route table à tous les subnets du [VPC](/fr/docs/network-v2/vpc/concepts/), présents et futurs ;
+- `routes` : remplace toutes les routes de la route table. Une liste vide les retire toutes ;
+- `policies` : remplace toutes les route policies de la route table. Une liste vide les retire toutes ;
 - `tags` : les tags personnalisés de type clé-valeur attachés à la route table.
 
-Vous pouvez également promouvoir la route table comme route table par défaut de son VPC en définissant `isDefault` à `true` : la route table par défaut actuelle est rétrogradée. La route table par défaut est utilisée par les subnets qui n'ont pas de route table explicite.
+Une modification qui laisse la route table sans aucune route ni route policy est refusée. Une modification qui associe un subnet déjà listé par une autre route table échoue avec `409`.
 
 ### Exemple de requête
 
 ```json
 {
   "subnetIds": [
-    "cdc-mistral-pod"
+    "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
   ],
   "routes": [
     {
-      "destination": "10.2.0.0/16",
-      "nextHop": "10.0.0.1"
+      "cidr": "10.2.0.0/16",
+      "nextHopType": "IP",
+      "nextHopIP": "10.0.0.1"
+    }
+  ],
+  "policies": [
+    {
+      "name": "web-egress",
+      "priority": 100,
+      "sources": [
+        {
+          "type": "Subnet",
+          "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+        }
+      ],
+      "protocol": "TCP",
+      "ports": [
+        80,
+        443
+      ],
+      "nextHopType": "CloudNatGateway",
+      "nextHopRef": "2ac25e67-15b7-5959-b16a-d4732f214814"
     }
   ]
 }
 ```
 
-Dans cet exemple, le subnet `cdc-mistral-vm` est retiré de la route table : il revient à la route table par défaut du VPC. La route `10.1.0.0/16 → 10.0.0.1` créée avec la route table est remplacée par la route de la requête.
-
-Pour diriger le trafic sortant des subnets associés vers Internet via une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/), remplacez les routes par une route dont la destination est `0.0.0.0/0` et dont le next hop cible la NAT gateway : `0.0.0.0/0 → natGateway:{natGatewayId}`.
+Dans cet exemple, le second subnet est retiré de la route table, la route vers `10.1.0.0/16` est remplacée par une route vers `10.2.0.0/16`, et la route policy `web-egress` sélectionne aussi le port 80.
 
 ### Exemple de réponse
 
@@ -94,27 +117,50 @@ Pour diriger le trafic sortant des subnets associés vers Internet via une [NAT 
   "name": "rt-egress",
   "isDefault": false,
   "subnetIds": [
-    "cdc-mistral-pod"
+    "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
   ],
   "routes": [
     {
-      "id": "019b3c4f-7a8b-9c0d-1e2f-3a4b5c6d7e8f",
+      "id": "10.2.0.0/16/IP",
       "destination": "10.2.0.0/16",
-      "nextHop": "10.0.0.1"
+      "nextHop": "10.0.0.1",
+      "nextHopType": "IP"
     }
   ],
-  "status": "ACTIVE",
+  "policies": [
+    {
+      "name": "web-egress",
+      "priority": 100,
+      "sources": [
+        {
+          "type": "Subnet",
+          "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+        }
+      ],
+      "protocol": "TCP",
+      "ports": [
+        80,
+        443
+      ],
+      "nextHopType": "CloudNatGateway",
+      "nextHopRef": "2ac25e67-15b7-5959-b16a-d4732f214814",
+      "state": "PENDING"
+    }
+  ],
+  "status": "PENDING",
   "tags": [
     {
       "key": "role",
       "value": "egress"
     }
   ],
-  "createdAt": "2026-12-05T13:00:00Z",
-  "updatedAt": "2026-12-05T13:20:00Z",
+  "createdAt": "2026-12-28T13:00:00Z",
+  "updatedAt": "2026-12-28T13:20:00Z",
   "statusUrl": "/network/spaces/6f1c2b3a-9d4e-4f5a-8b7c-2d3e4f5a6b7c/routeTables/019b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
 }
 ```
+
+Juste après une modification, l'état d'une route policy peut encore décrire son ancienne définition pendant quelques secondes.
 
     </TabItem>
 </Tabs>

@@ -2,6 +2,17 @@
   "entries": [
     {
       "service": "Network (multi-region)",
+      "status": "added",
+      "date": "2026-12-28",
+      "title": "Network (multi-region): route policies in the route tables",
+      "description": "A route table can now hold route policies, which direct the traffic by its source, destination, protocol and port, for example to give two subnets of a VPC two different NAT gateways. The state of each route policy tells whether it is applied, with the reason when it is not. The routes of the requests have a next hop type: IP address, VPC peering or NAT gateway. A route table applies to the selected subnets, or to the whole VPC.",
+      "components": [
+        "api",
+        "console"
+      ]
+    },
+    {
+      "service": "Network (multi-region)",
       "status": "changed",
       "date": "2026-12-28",
       "title": "Network (multi-region): NAT gateways use a public IP of the space",

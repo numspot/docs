@@ -4,7 +4,7 @@ sidebar_label: À propos des route tables
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-12-07
+  date: 2026-12-28
 ---
 import ActionsSummary from '@site/src/components/ActionsSummary';
 
@@ -12,41 +12,70 @@ import ActionsSummary from '@site/src/components/ActionsSummary';
 
 <ActionsSummary />
 
-Une route table (table de routage) définit la manière dont le trafic quittant les [subnets](/fr/docs/network-v2/subnets/concepts/) qui lui sont associés est dirigé : elle contient une liste de routes, et chaque route associe une plage d'adresses IP (Internet Protocol) de destination à un next hop. Les route tables appartiennent à un [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud).
+Une route table (table de routage) définit la manière dont le trafic quittant les [subnets](/fr/docs/network-v2/subnets/concepts/) qui lui sont associés est dirigé : elle contient des routes, qui associent une plage d'adresses IP (Internet Protocol) de destination à un next hop, et des [route policies](#route-policies), qui sélectionnent aussi le trafic par sa source, son protocole et son port. Les route tables appartiennent à un [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud).
 
 Chaque route table est identifiée par un `id` unique et porte les informations suivantes :
 
 - `vpcId` : l'identifiant du VPC auquel appartient la route table ;
 - `name` : le nom de la route table, unique au sein du VPC ;
-- `isDefault` : indique si la route table est la route table par défaut du VPC ;
 - `subnetIds` : les subnets associés à la route table ;
 - `routes` : les routes de la route table ;
+- `policies` : les [route policies](#route-policies) de la route table, avec leur état ;
 - `status` : l'état de provisionnement actuel de la route table ;
 - `tags` : des tags personnalisés de type clé-valeur attachés à la route table ;
 - `createdAt` et `updatedAt` : les horodatages de création et de dernière mise à jour de la route table.
 
 ## Routes
 
-Une route dirige le trafic qui correspond à sa destination vers un next hop. Une route est constituée de deux éléments :
+Une route dirige le trafic qui correspond à sa destination vers un next hop. Une route est constituée de :
 
-- `destination` : la plage d'adresses IP de destination, en notation CIDR (Classless Inter-Domain Routing). Utilisez `0.0.0.0/0` pour la route par défaut, qui correspond à toutes les destinations ;
-- `nextHop` : l'adresse IP vers laquelle le trafic correspondant est transmis.
+- une destination : une plage d'adresses IP, en notation CIDR (Classless Inter-Domain Routing). Utilisez `0.0.0.0/0` pour la route par défaut, qui correspond à toutes les destinations ;
+- un next hop : une adresse IPv4 dans un subnet du VPC, un [VPC peering](/fr/docs/network-v2/vpc-peerings/concepts/) ou une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/) du space.
 
-Hors route par défaut `0.0.0.0/0`, la destination d'une route ne doit pas chevaucher le bloc CIDR du VPC : le trafic destiné au VPC lui-même est traité par la route LOCAL.
+Hors route par défaut `0.0.0.0/0`, la destination d'une route ne doit pas chevaucher le bloc CIDR du VPC : le trafic entre les subnets du VPC ne suit jamais les routes d'une route table.
 
-Les routes sont gérées au sein de la route table : l'API ne propose pas d'endpoints séparés pour les routes. Les routes sont créées dans le payload de la création de la route table, et remplacées via le payload de la modification de la route table.
+Les routes sont gérées au sein de la route table : l'API ne propose pas d'endpoints séparés pour les routes. Une route table contient au moins une route ou une [route policy](#route-policies).
 
-## La route LOCAL
+## Route policies
 
-Chaque route table est créée avec une route immuable, nommée LOCAL, qui dirige le trafic destiné à une adresse IP comprise dans le bloc CIDR du VPC vers le VPC lui-même. Cette route ne peut être ni modifiée ni supprimée, et elle est préservée automatiquement lorsque les routes de la route table sont remplacées.
+Une route sélectionne le trafic uniquement par sa destination. Une route policy le sélectionne aussi par sa source, son protocole et son port, puis l'envoie vers un next hop. Utilisez des route policies quand deux sources du VPC ont besoin de sorties différentes : par exemple, une NAT gateway pour un subnet et une autre pour le reste du VPC.
 
-## La route table par défaut
+Les route policies sont gérées au sein de la route table, dans son champ `policies`, 256 au maximum. Une route policy est constituée de :
 
-Chaque VPC possède exactement une route table par défaut, identifiée par `isDefault` à `true`, qui est créée avec le VPC. La route table par défaut est utilisée par les subnets qui n'ont pas de route table explicite. Vous pouvez promouvoir une autre route table comme route table par défaut du VPC via la requête de modification : la route table par défaut actuelle est rétrogradée.
+| Champ | Description |
+| --- | --- |
+| `name` | Nom de la route policy, unique dans la route table |
+| `priority` | De 0 à 7999, unique dans la route table |
+| `sources` | Optionnel, 16 au maximum. Chaque source est un subnet, une adresse ou une plage contenue dans un subnet du VPC, ou les nodes d'un [cluster Kubernetes](/fr/docs/managed-services/kubernetes/concepts/) managé connecté au VPC. Sans ce champ, la route policy s'applique aux subnets de la route table |
+| `destinationCidrs` | Optionnel, 16 au maximum. Plages de destination. Sans ce champ, toutes les destinations |
+| `protocol` | Optionnel. TCP, UDP ou ICMP. Sans ce champ, tous les protocoles |
+| `ports` | Optionnel, 16 au maximum, avec TCP ou UDP uniquement. Ports de destination |
+| `nextHopType`, `nextHopIP`, `nextHopRef` | Le next hop, comme pour une [route](#routes) |
+
+### Ordre d'évaluation
+
+- La route policy dont la priorité est la plus élevée est évaluée en premier, et la première correspondance l'emporte. L'ordre est commun à toutes les route tables du VPC.
+- Une route policy l'emporte sur une route vers la même destination ou vers une destination plus large. Une route vers une destination plus précise l'emporte sur la route policy.
+- Une route policy ne prend jamais le trafic entre les subnets du VPC, ni le trafic vers les services de la plateforme : une telle destination est refusée.
+
+### États d'une route policy
+
+Le champ `state` de chaque route policy indique si elle est appliquée, et `stateReason` en donne la raison quand il y a quelque chose à signaler :
+
+| État | Description |
+| --- | --- |
+| `PROGRAMMED` | La route policy est appliquée. Avec la raison `SourceNotResolved`, uniquement aux sources trouvées |
+| `PENDING` | La route policy attend son next hop ou ses sources. Son trafic suit les autres route policies et les routes |
+| `REJECTED` | La route policy est refusée et n'est pas appliquée |
+| `BLACKHOLE` | Le next hop de la route policy ne répond plus : son trafic est bloqué jusqu'au retour du next hop |
+
+Avec une NAT gateway comme next hop, la source doit aussi être [attachée](/fr/docs/network-v2/nat-gateways/actions/attach/) à cette gateway : d'ici là, la route policy reste à l'état `PENDING`.
 
 ## Association des subnets
 
-Une route table s'applique aux subnets listés dans ses `subnetIds` : le trafic quittant ces subnets est routé selon les routes de la route table. Lorsqu'un subnet est retiré des `subnetIds` d'une route table, il revient à la route table par défaut du VPC.
+Une route table s'applique aux subnets listés dans ses `subnetIds`. Sans cette liste, elle s'applique à tous les subnets du VPC, présents et futurs.
+
+Un subnet ne peut être listé que par une seule route table. Lorsqu'un subnet est retiré de la liste, les routes ne s'appliquent plus à lui.
 
 ## Valeurs d'état
 
@@ -54,16 +83,19 @@ Une route table est toujours dans l'un des états suivants :
 
 | État | Description |
 | --- | --- |
-| `PENDING` | La création a été acceptée ; le provisionnement n'a pas encore commencé |
-| `ACTIVE` | La route table est provisionnée et opérationnelle |
+| `PENDING` | Au moins une route ou une route policy n'est pas encore appliquée, ou est refusée |
+| `ACTIVE` | Toutes les routes et route policies sont appliquées |
 | `FAILED` | Le provisionnement a échoué |
+| `DELETING` | La route table est en cours de suppression |
+
+Une route table qui reste à l'état `PENDING` attend souvent un next hop : un subnet qui n'est pas attaché à la NAT gateway, par exemple. Consultez les champs `state` et `stateReason` de ses route policies.
 
 ## Diriger le trafic vers une NAT gateway ou un VPC appairé
 
-Les routes d'une route table peuvent pointer vers les autres ressources réseau du VPC :
+Les routes et les route policies d'une route table peuvent pointer vers d'autres ressources réseau :
 
-- pour envoyer le trafic sortant des subnets associés vers Internet via une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/), créez une route avec `0.0.0.0/0` comme destination et la NAT gateway comme next hop : `0.0.0.0/0 → natGateway:{natGatewayId}` ;
-- pour joindre les ressources d'un autre VPC, créez des routes dont la destination est le bloc CIDR du VPC appairé et dont le next hop pointe via le [VPC peering](/fr/docs/network-v2/vpc-peerings/concepts/). Aucune route n'est ajoutée automatiquement à la création du peering : les routes doivent être créées dans les route tables des deux VPC.
+- pour envoyer le trafic sortant vers Internet via une NAT gateway, attachez le subnet ou le VPC à la gateway, puis créez une route avec `0.0.0.0/0` comme destination, `CloudNatGateway` comme type de next hop et l'identifiant de la gateway ;
+- pour joindre les ressources d'un autre VPC, créez des routes dont la destination est le bloc CIDR du VPC appairé, avec `VpcPeering` comme type de next hop et l'identifiant du VPC peering. Aucune route n'est ajoutée automatiquement à la création du peering : les routes doivent être créées dans les route tables des deux VPC.
 
 ## Router n'est pas filtrer
 

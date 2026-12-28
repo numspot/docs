@@ -16,7 +16,7 @@ Les ressources sont créées de façon asynchrone : chaque requête renvoie `202
 
 Vous pouvez créer les mêmes ressources depuis la console Numspot au lieu de l'API :
 
-1. Dans le menu latéral, cliquez sur **Réseau** → **VPC**, puis sur **Créer un VPC** : saisissez le nom du VPC (facultatif) et son bloc CIDR, par exemple `172.16.0.0/12`, puis cliquez sur **Créer**. Une route table par défaut est créée automatiquement avec le VPC.
+1. Dans le menu latéral, cliquez sur **Réseau** → **VPC**, puis sur **Créer un VPC** : saisissez le nom du VPC (facultatif) et son bloc CIDR, par exemple `172.16.0.0/12`, puis cliquez sur **Créer**.
 2. Cliquez sur **Réseau** → **Sous-réseaux**, puis sur **Créer un subnet** : sélectionnez le VPC, saisissez le bloc CIDR du subnet, par exemple `172.16.0.0/16`, puis cliquez sur **Créer**. Le nom du subnet est généré automatiquement.
 3. (Facultatif) Pour donner aux workloads de votre space un accès Internet sortant, cliquez sur **Réseau** → **IP publiques**, puis sur **Réserver une IP publique**, sélectionnez une région et saisissez un nom. Cliquez ensuite sur **Réseau** → **NAT gateways**, puis sur **Créer une NAT gateway**, sélectionnez l'IP publique et saisissez un nom.
 
@@ -138,7 +138,7 @@ Pour donner au subnet un accès à Internet, [attachez-le à la gateway](/fr/doc
 
 Vous avez créé un premier réseau :
 
-- le VPC `vpc-demo` (172.16.0.0/12), avec sa route table par défaut ;
+- le VPC `vpc-demo` (172.16.0.0/12) ;
 - le subnet `vpc-demo-pod` (172.16.0.0/16) ;
 - l'IP publique `ip-demo` et la NAT gateway `nat-demo`, pour l'accès Internet sortant.
 

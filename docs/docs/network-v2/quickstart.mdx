@@ -16,7 +16,7 @@ The resources are created asynchronously: each request returns `202`, and you po
 
 You can create the same resources from the Numspot console instead of the API:
 
-1. From the left-hand side menu, click **Network** → **VPC**, then click **Create a VPC**: enter the VPC name (optional) and its CIDR block, for example `172.16.0.0/12`, then click **Create**. A default route table is automatically created with the VPC.
+1. From the left-hand side menu, click **Network** → **VPC**, then click **Create a VPC**: enter the VPC name (optional) and its CIDR block, for example `172.16.0.0/12`, then click **Create**.
 2. Click **Network** → **Subnets**, then **Create a subnet**: select the VPC, enter the subnet CIDR block, for example `172.16.0.0/16`, then click **Create**. The name of the subnet is generated automatically.
 3. (Optional) To give the workloads of your space an outbound Internet access, click **Network** → **Public IPs**, then **Reserve a public IP**, select a region and enter a name. Then click **Network** → **NAT gateways** and **Create a NAT gateway**, select the public IP and enter a name.
 
@@ -138,7 +138,7 @@ To give the subnet access to the Internet, [attach it to the gateway](/docs/netw
 
 You have created a first network:
 
-- the VPC `vpc-demo` (172.16.0.0/12), with its default route table;
+- the VPC `vpc-demo` (172.16.0.0/12);
 - the subnet `vpc-demo-pod` (172.16.0.0/16);
 - the public IP `ip-demo` and the NAT gateway `nat-demo`, for outbound Internet access.
 
