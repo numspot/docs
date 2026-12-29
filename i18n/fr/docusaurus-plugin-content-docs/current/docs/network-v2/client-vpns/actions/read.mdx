@@ -7,6 +7,7 @@ last_update:
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Consulter un client VPN
 
@@ -25,6 +26,15 @@ Cette action nécessite la permission IAM suivante :
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Client VPNs. La liste affiche l'ID, la plage IP des clients, le statut et la date de création de chaque client VPN." },
+    { img: "/img/walkthrough/network-v2/client-vpns/03-overview.png", text: "Cliquez sur un client VPN pour ouvrir sa page détaillée. La page a quatre onglets : Vue d'ensemble, Serveurs VPN, VPCs et Profils.", hotspot: { x: 0.2619, y: 0.1046, w: 0.2245, h: 0.0737 } },
+  ]}
+/>
 
 1. Connectez-vous à la console Numspot.
 

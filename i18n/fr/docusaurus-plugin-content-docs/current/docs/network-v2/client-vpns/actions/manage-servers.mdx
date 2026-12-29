@@ -8,6 +8,7 @@ last_update:
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Ajouter ou retirer un serveur de client VPN
 
@@ -32,6 +33,16 @@ Ces actions nécessitent les permissions IAM suivantes :
 
 ## Console {#tabhead-console}
 
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/04-servers-tab.png", text: "Ouvrez le client VPN, puis l'onglet Serveurs VPN." },
+    { img: "/img/walkthrough/network-v2/client-vpns/04-servers-tab.png", text: "Cliquez sur « Ajouter un serveur ».", hotspot: { x: 0.8748, y: 0.3056, w: 0.0994, h: 0.0623 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/05-add-server.png", text: "Sélectionnez la région du serveur, puis cliquez sur « Ajouter un serveur ». Le serveur apparaît dans la liste avec le statut En attente, puis Prêt.", hotspot: { x: 0.5653, y: 0.6649, w: 0.0875, h: 0.0643 } },
+  ]}
+/>
+
 ### Ajouter un serveur
 
 1. Connectez-vous à la console Numspot.
@@ -45,6 +56,15 @@ Ces actions nécessitent les permissions IAM suivantes :
 5. Cliquez sur **Ajouter un serveur**. Le serveur apparaît dans la liste avec le statut « En attente », puis « Prêt ».
 
 ### Retirer un serveur
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/04-servers-tab.png", text: "Dans l'onglet Serveurs VPN, ouvrez le menu Actions du serveur à retirer, puis cliquez sur « Supprimer ».", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/06-delete-server.png", text: "Saisissez l'ID du serveur pour confirmer, puis cliquez sur « Supprimer définitivement ».", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
 
 1. Dans l'onglet **Serveurs VPN**, ouvrez le menu **Actions** du serveur à retirer, puis cliquez sur **Supprimer**.
 

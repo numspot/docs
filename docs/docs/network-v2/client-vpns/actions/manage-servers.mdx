@@ -4,10 +4,11 @@ sidebar_label: Add or remove a server
 sidebar_position: 6
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Add or remove a client VPN server
 
@@ -32,6 +33,16 @@ These actions require the following IAM permissions:
 
 ## Console {#tabhead-console}
 
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/04-servers-tab.png", text: "Open the client VPN, then the VPN servers tab." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/04-servers-tab.png", text: "Click “Add a server”.", hotspot: { x: 0.8748, y: 0.3056, w: 0.0994, h: 0.0623 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/05-add-server.png", text: "Select the region of the server, then click “Add a server”. The server appears in the list with the status Pending, then Ready.", hotspot: { x: 0.5653, y: 0.6649, w: 0.0875, h: 0.0643 } },
+  ]}
+/>
+
 ### Add a server
 
 1. Log in to the Numspot console.
@@ -45,6 +56,15 @@ These actions require the following IAM permissions:
 5. Click **Add a server**. The server appears in the list with the status "Pending", then "Ready".
 
 ### Remove a server
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/04-servers-tab.png", text: "In the VPN servers tab, open the Actions menu of the server to remove, then click “Delete”.", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/06-delete-server.png", text: "Type the ID of the server to confirm, then click “Delete permanently”.", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
 
 1. In the **VPN servers** tab, open the **Actions** menu of the server to remove, then click **Delete**.
 

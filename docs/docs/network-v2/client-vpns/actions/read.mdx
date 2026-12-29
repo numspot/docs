@@ -3,10 +3,11 @@ title: Read a client VPN
 sidebar_position: 3
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Read a client VPN
 
@@ -25,6 +26,15 @@ This action requires the following IAM permission:
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "From the left-hand side menu, click Network → Client VPNs. The list shows the ID, the client IP range, the status and the creation date of each client VPN." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/03-overview.png", text: "Click a client VPN to open its details page. The page has four tabs: Overview, VPN servers, Attached VPCs and Profiles."},
+  ]}
+/>
 
 1. Log in to the Numspot console.
 

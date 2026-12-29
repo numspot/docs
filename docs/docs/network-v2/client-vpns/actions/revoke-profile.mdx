@@ -4,10 +4,11 @@ sidebar_label: Revoke a profile
 sidebar_position: 9
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Revoke a client VPN profile
 
@@ -31,6 +32,15 @@ These actions require the following IAM permissions:
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/10-profiles-tab.png", text: "Open the client VPN, then the Profiles tab. Open the Actions menu of the profile to delete, then click “Delete”.", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/12-delete-profile.png", text: "Type the name of the profile to confirm, then click “Delete permanently”.", hotspot: { x: 0.5374, y: 0.7000, w: 0.1135, h: 0.047 } },
+  ]}
+/>
 
 1. Log in to the Numspot console.
 

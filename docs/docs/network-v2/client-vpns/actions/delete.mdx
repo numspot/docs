@@ -3,10 +3,11 @@ title: Delete a client VPN
 sidebar_position: 5
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Delete a client VPN
 
@@ -29,6 +30,15 @@ This action requires the following IAM permission:
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "From the left-hand side menu, click Network → Client VPNs. In the list, open the Actions menu of the client VPN to delete, then click “Delete”.", hotspot: { x: 0.885, y: 0.3673, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/14-delete.png", text: "Type the name of the client VPN to confirm, then click “Delete permanently”. The deletion is permanent.", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
 
 1. Log in to the Numspot console.
 

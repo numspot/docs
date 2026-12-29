@@ -7,6 +7,7 @@ last_update:
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Créer un client VPN
 
@@ -31,6 +32,17 @@ Cette action nécessite la permission IAM suivante :
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Client VPNs." },
+    { img: "/img/walkthrough/network-v2/client-vpns/01-list.png", text: "Sur la page de liste des client VPN, cliquez sur « Créer un Client VPN ».", hotspot: { x: 0.834, y: 0.2064, w: 0.1293, h: 0.0643 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/02-create.png", text: "Saisissez le nom du client VPN (facultatif), la plage IP des clients (facultative, 10.8.0.0/16 par défaut) et sélectionnez le subnet de la page d'administration." },
+    { img: "/img/walkthrough/network-v2/client-vpns/02-create.png", text: "Cliquez sur « Créer ». Le client VPN apparaît dans la liste avec le statut En attente, puis Prêt.", hotspot: { x: 0.7238, y: 0.9088, w: 0.0599, h: 0.067 } },
+  ]}
+/>
 
 1. Connectez-vous à la console Numspot.
 

@@ -3,14 +3,15 @@ title: Create a client VPN
 sidebar_position: 2
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Create a client VPN
 
-You can create a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) to give remote devices access to the [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) of a space.
+You can create a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) to give remote devices access to one or several [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) of a space.
 
 The space must contain at least one [subnet](/docs/network-v2/subnets/concepts/): the management page of the client VPN is exposed on a private address of this subnet.
 
@@ -31,6 +32,17 @@ This action requires the following IAM permission:
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "From the left-hand side menu, click Network → Client VPNs." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "On the client VPN list page, click “Create a Client VPN”.", hotspot: { x: 0.834, y: 0.2064, w: 0.1293, h: 0.0643 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/02-create.png", text: "Enter the client VPN name (optional), the client IP range (optional, 10.8.0.0/16 by default) and select the management page subnet." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/02-create.png", text: "Click “Create”. The client VPN appears in the list with the status Pending, then Ready.", hotspot: { x: 0.7238, y: 0.9088, w: 0.0599, h: 0.050 } },
+  ]}
+/>
 
 1. Log in to the Numspot console.
 

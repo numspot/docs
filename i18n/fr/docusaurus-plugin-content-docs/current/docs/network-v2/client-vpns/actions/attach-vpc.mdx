@@ -8,6 +8,7 @@ last_update:
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Attacher ou détacher un VPC
 
@@ -38,6 +39,16 @@ Ces actions nécessitent les permissions IAM suivantes :
 
 ## Console {#tabhead-console}
 
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/07-vpcs-tab.png", text: "Ouvrez le client VPN, puis l'onglet VPC." },
+    { img: "/img/walkthrough/network-v2/client-vpns/07-vpcs-tab.png", text: "Cliquez sur « Attacher un VPC ».", hotspot: { x: 0.8748, y: 0.3056, w: 0.0944, h: 0.0643 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/08-attach-vpc.png", text: "Sélectionnez le VPC à attacher, puis cliquez sur « Attacher un VPC ». Les utilisateurs atteignent tous ses subnets, y compris ceux créés ultérieurement.", hotspot: { x: 0.5653, y: 0.685, w: 0.0871, h: 0.0643 } },
+  ]}
+/>
+
 ### Attacher un VPC
 
 1. Connectez-vous à la console Numspot.
@@ -51,6 +62,15 @@ Ces actions nécessitent les permissions IAM suivantes :
 5. Cliquez sur **Attacher un VPC**. L'attachement apparaît dans la liste avec le statut « En attente », puis « Prêt ». S'il reste « En attente », la liste affiche la raison.
 
 ### Détacher un VPC
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/07-vpcs-tab.png", text: "Dans l'onglet VPC, ouvrez le menu Actions du VPC à détacher, puis cliquez sur « Détacher le VPC ».", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/09-detach-vpc.png", text: "Saisissez le nom du VPC affiché dans la fenêtre pour confirmer, puis cliquez sur « Supprimer définitivement ». Seul l'attachement est supprimé : le VPC est conservé.", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
 
 1. Dans l'onglet "VPCs", ouvrez le menu **Actions** du VPC à détacher, puis cliquez sur **Détacher le VPC**.
 

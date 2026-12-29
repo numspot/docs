@@ -7,6 +7,7 @@ last_update:
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Supprimer un client VPN
 
@@ -29,6 +30,15 @@ Cette action nécessite la permission IAM suivante :
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Client VPNs. Dans la liste, ouvrez le menu Actions du client VPN à supprimer, puis cliquez sur « Supprimer ».", hotspot: { x: 0.885, y: 0.3673, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/14-delete.png", text: "Saisissez le nom du client VPN pour confirmer, puis cliquez sur « Supprimer définitivement ». La suppression est définitive.", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
 
 1. Connectez-vous à la console Numspot.
 

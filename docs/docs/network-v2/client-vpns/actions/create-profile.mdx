@@ -4,10 +4,11 @@ sidebar_label: Create a profile
 sidebar_position: 8
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Create a client VPN profile
 
@@ -52,6 +53,16 @@ The CSR must meet the following conditions:
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/10-profiles-tab.png", text: "Open the client VPN, then the Profiles tab." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/10-profiles-tab.png", text: "Click “Create a profile”.", hotspot: { x: 0.8646, y: 0.3056, w: 0.1100, h: 0.0643 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/11-create-profile.png", text: "Enter the name of the device, a description (optional), choose the origin of the key, then click “Create a profile”.", hotspot: { x: 0.6605, y: 0.8324, w: 0.0939, h: 0.0643 } },
+  ]}
+/>
 
 ### Create the profile
 

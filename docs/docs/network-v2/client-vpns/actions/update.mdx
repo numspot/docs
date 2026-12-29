@@ -3,10 +3,11 @@ title: Update a client VPN
 sidebar_position: 4
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Update a client VPN
 
@@ -30,6 +31,16 @@ This action requires the following IAM permission:
 
 ## Console {#tabhead-console}
 
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/03-overview.png", text: "Open the client VPN, then the actions menu of the details page.", hotspot: { x: 0.9531, y: 0.1086, w: 0.0299, h: 0.059 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/03-overview.png", text: "Click “Update configuration”." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/13-update.png", text: "Change the Public DNS zone, Single hostname and Tunnel MTU fields, then click “Update”.", hotspot: { x: 0.7224, y: 0.9357, w: 0.0626, h: 0.0617 } },
+  ]}
+/>
+
 1. Log in to the Numspot console.
 
 2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN to update.
@@ -39,6 +50,10 @@ This action requires the following IAM permission:
 4. Change the "Public DNS zone", "Single hostname" and "Tunnel MTU" fields.
 
 5. Click **Update**.
+
+:::note
+The tags can only be set with the API: the update page does not show them.
+:::
 
 </TabItem>
     <TabItem value="API" label="API">

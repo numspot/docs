@@ -4,10 +4,11 @@ sidebar_label: Attach or detach a VPC
 sidebar_position: 7
 draft: false
 last_update:
-  date: 2026-12-28
+  date: 2026-12-29
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Attach or detach a VPC
 
@@ -40,6 +41,16 @@ These actions require the following IAM permissions:
 
 ### Attach a VPC
 
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/07-vpcs-tab.png", text: "Open the client VPN, then the Attached VPCs tab." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/07-vpcs-tab.png", text: "Click “Attach a VPC”.", hotspot: { x: 0.8748, y: 0.3056, w: 0.0944, h: 0.0643 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/08-attach-vpc.png", text: "Select the VPC to attach, then click “Attach a VPC”. The devices reach all its subnets, including the subnets created later.", hotspot: { x: 0.5653, y: 0.685, w: 0.0871, h: 0.0643 } },
+  ]}
+/>
+
 1. Log in to the Numspot console.
 
 2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN.
@@ -51,6 +62,15 @@ These actions require the following IAM permissions:
 5. Click **Attach a VPC**. The attachment appears in the list with the status "Pending", then "Ready". If it stays "Pending", the list shows the reason.
 
 ### Detach a VPC
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/07-vpcs-tab.png", text: "In the Attached VPCs tab, open the Actions menu of the VPC to detach, then click “Detach the VPC”.", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/09-detach-vpc.png", text: "Type the VPC name displayed in the dialog to confirm, then click “Delete permanently”. Only the attachment is deleted: the VPC is kept.", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
 
 1. In the **Attached VPCs** tab, open the **Actions** menu of the VPC to detach, then click **Detach the VPC**.
 

@@ -7,6 +7,7 @@ last_update:
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
 
 # Modifier un client VPN
 
@@ -29,6 +30,16 @@ Cette action nécessite la permission IAM suivante :
     <TabItem value="console" label="Console" default>
 
 ## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/03-overview.png", text: "Ouvrez le client VPN, puis le menu d'actions de la page détaillée.", hotspot: { x: 0.9531, y: 0.1086, w: 0.0299, h: 0.059 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/03-overview.png", text: "Cliquez sur « Modifier la configuration »." },
+    { img: "/img/walkthrough/network-v2/client-vpns/13-update.png", text: "Modifiez les champs Zone DNS publique, Nom d'hôte unique et MTU du tunnel, puis cliquez sur « Modifier ».", hotspot: { x: 0.7224, y: 0.9357, w: 0.0626, h: 0.0617 } },
+  ]}
+/>
 
 1. Connectez-vous à la console Numspot.
 
