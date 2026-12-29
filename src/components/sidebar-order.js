@@ -81,7 +81,7 @@ const PINNED_LEVEL1_ORDER = {
 // "Ressources & outils" label, so group 0 needs no marker.
 const SIDEBAR_GROUPS = [
   ['terraform', 'glossary', 'support', 'faq', 'changelog'],
-  ['managed-services', 'compute', 'network', 'network-v2', 'storage', 'connectivity'],
+  ['managed-services', 'compute', 'network', 'network-v2', 'storage', 'connectivity', 'connectivity-v2'],
   ['iam', 'catalog', 'inventory'],
 ];
 
