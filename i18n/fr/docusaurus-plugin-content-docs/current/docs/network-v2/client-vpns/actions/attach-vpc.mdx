@@ -1,0 +1,141 @@
+---
+title: Attacher ou détacher un VPC d'un client VPN
+sidebar_label: Attacher ou détacher un VPC
+sidebar_position: 7
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Attacher ou détacher un VPC
+
+Vous pouvez attacher un ou plusieurs [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) à un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network). Les appareils connectés joignent alors les [subnets](/fr/docs/network-v2/subnets/concepts/) (sous-réseaux) de ces VPC.
+
+Les conditions suivantes s'appliquent :
+
+- aucun subnet du VPC ne chevauche le réseau des clients du client VPN ;
+- aucun subnet à joindre ne chevauche un subnet à joindre d'un VPC attaché auparavant ;
+- deux client VPN attachés au même VPC ont des réseaux des clients qui ne se chevauchent pas ;
+- le VPC a moins de 32 peerings (appairages), [VPC peerings](/fr/docs/network-v2/vpc-peerings/concepts/) compris.
+
+Si une condition n'est pas remplie, l'attachement reste `PENDING`. Il est servi sans nouvelle demande une fois la cause résolue.
+
+## Permissions
+
+:::info
+Ces actions nécessitent les permissions IAM suivantes :
+
+- **network.clientvpn.update** pour attacher ou détacher un VPC ;
+- **network.vpc.update** sur le VPC, pour l'attacher ;
+- **network.clientvpn.get** pour lister les attachements.
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/07-vpcs-tab.png", text: "Ouvrez le client VPN, puis l'onglet VPC." },
+    { img: "/img/walkthrough/network-v2/client-vpns/07-vpcs-tab.png", text: "Cliquez sur « Attacher un VPC ».", hotspot: { x: 0.8748, y: 0.3056, w: 0.0944, h: 0.0643 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/08-attach-vpc.png", text: "Sélectionnez le VPC à attacher, puis cliquez sur « Attacher un VPC ». Les utilisateurs atteignent tous ses subnets, y compris ceux créés ultérieurement.", hotspot: { x: 0.5653, y: 0.685, w: 0.0871, h: 0.0643 } },
+  ]}
+/>
+
+### Attacher un VPC
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**, puis sur le client VPN.
+
+3. Dans l'onglet "VPCs", cliquez sur **Attacher un VPC**. La fenêtre **Attachement d'un VPC au client VPN** apparaît.
+
+4. Dans le champ « VPC », sélectionnez le VPC à attacher. Les appareils joignent tous ses subnets, y compris ceux créés ultérieurement.
+
+5. Cliquez sur **Attacher un VPC**. L'attachement apparaît dans la liste avec le statut « En attente », puis « Prêt ». S'il reste « En attente », la liste affiche la raison.
+
+### Détacher un VPC
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/07-vpcs-tab.png", text: "Dans l'onglet VPC, ouvrez le menu Actions du VPC à détacher, puis cliquez sur « Détacher le VPC ».", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/09-detach-vpc.png", text: "Saisissez le nom du VPC affiché dans la fenêtre pour confirmer, puis cliquez sur « Supprimer définitivement ». Seul l'attachement est supprimé : le VPC est conservé.", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
+
+1. Dans l'onglet "VPCs", ouvrez le menu **Actions** du VPC à détacher, puis cliquez sur **Détacher le VPC**.
+
+2. Saisissez le nom et l'ID du VPC affichés dans la fenêtre pour confirmer, puis cliquez sur **Supprimer définitivement**. Seul l'attachement est supprimé : le VPC est conservé.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Attacher un VPC
+
+La requête `POST /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments` permet d'attacher un VPC au client VPN dont l'ID est donné en paramètre de chemin `clientVpnId`.
+
+| Paramètre | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `vpcId` | 00000000-0000-7000-8000-000000000050 | Identifiant du VPC à attacher |
+| `subnetIds` | 00000000-0000-7000-8000-000000000061 | Facultatif. Identifiants des subnets à joindre, 64 au maximum. Si la liste est vide ou absente, les appareils joignent tous les subnets du VPC, y compris ceux créés ultérieurement |
+
+L'attachement est asynchrone : la requête renvoie `202` avec l'attachement à l'état `PENDING`. Interrogez la requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments/{vpcAttachmentId}` jusqu'à ce que l'état devienne `READY` ou `FAILED`. S'il reste `PENDING`, lisez le champ `statusReason` : consultez [Résoudre les problèmes d'un client VPN](/fr/docs/network-v2/client-vpns/guides/troubleshooting/#lattachement-de-vpc-reste-en-attente).
+
+La requête renvoie `404` si le client VPN ou le VPC n'existe pas, et `409` si le VPC est déjà attaché au client VPN.
+
+**Exemple de requête**
+
+```json
+{
+  "vpcId": "00000000-0000-7000-8000-000000000050",
+  "subnetIds": [
+    "00000000-0000-7000-8000-000000000061"
+  ]
+}
+```
+
+**Exemple de réponse**
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000030",
+  "clientVpnId": "00000000-0000-7000-8000-000000000010",
+  "vpcId": "00000000-0000-7000-8000-000000000050",
+  "subnetIds": [
+    "00000000-0000-7000-8000-000000000061"
+  ],
+  "status": "PENDING",
+  "statusReason": "",
+  "statusMessage": "",
+  "createdAt": "2026-12-28T10:20:00Z",
+  "updatedAt": "2026-12-28T10:20:00Z"
+}
+```
+
+### Lister les attachements
+
+La requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments` permet de lister les VPC attachés au client VPN.
+
+### Détacher un VPC
+
+La requête `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}/vpcAttachments/{vpcAttachmentId}` permet de détacher le VPC dont l'ID d'attachement est donné en paramètre de chemin `vpcAttachmentId`.
+
+La suppression est asynchrone : la requête renvoie `202`. Interrogez l'attachement jusqu'à ce que la requête renvoie `404`. Les appareils perdent les routes vers le VPC.
+
+    </TabItem>
+</Tabs>
+
+## Effet sur les appareils connectés
+
+Avec OpenVPN 2.7, un appareil connecté reçoit les nouvelles routes sans se reconnecter, avec une brève interruption de son trafic. Avec une version antérieure, l'appareil les reçoit à sa prochaine connexion.

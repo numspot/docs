@@ -1,0 +1,114 @@
+---
+title: Client VPNs - Concepts
+sidebar_label: About client VPNs
+description: "How a client VPN gives remote devices access to your VPC: servers, VPC attachments, profiles, client network, management page, statuses, permissions and limits."
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# About client VPNs
+
+<ActionsSummary />
+
+A client VPN (Virtual Private Network) gives remote devices access to the [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) of a space, through an encrypted tunnel. The devices connect with OpenVPN 2.5 or later.
+
+A client VPN is made of the following parts:
+
+| Part | Role |
+| --- | --- |
+| Client VPN | The service created in the space, with the network its devices take their addresses from |
+| Server | A dedicated node with its own public address, in one region. The devices connect to any server of the client VPN |
+| VPC attachment | The link between the client VPN and a VPC. The connected devices reach the [subnets](/docs/network-v2/subnets/concepts/) of the attached VPC |
+| Profile | The access of one device: a certificate and an OpenVPN configuration file (`.ovpn`) |
+| Management page | A read-only web page, on a private address, that shows the live state of the client VPN |
+
+To put a client VPN into service:
+
+1. [Create the client VPN](/docs/network-v2/client-vpns/actions/create/).
+2. [Add one or more servers](/docs/network-v2/client-vpns/actions/manage-servers/).
+3. [Attach the VPC to reach](/docs/network-v2/client-vpns/actions/attach-vpc/).
+4. [Create one profile per device](/docs/network-v2/client-vpns/actions/create-profile/).
+5. [Connect the device](/docs/network-v2/client-vpns/guides/connect-a-device/).
+
+## Client network
+
+The client network (`clientCidr`) is the address range the connected devices take their addresses from. It is chosen at creation and cannot be changed. The default value is `10.8.0.0/16`.
+
+The client network must:
+
+- be a private IPv4 network, within `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`;
+- have a prefix length from `/12` to `/25`, and be given by its network address;
+- overlap neither the subnets of the VPC to attach, nor the local networks of the devices.
+
+Two client VPNs can have the same client network, unless they are attached to the same VPC. In that case, the older attachment is served and the newer one stays `PENDING`.
+
+## Servers
+
+Each server is a unit of capacity in a region. Add servers in several regions for resilience: when a server is removed, its devices reconnect to another server of the client VPN.
+
+The client network is shared equally between the servers: whole for one server, in halves for two, in quarters for three or four, in eighths up to eight and in sixteenths up to sixteen. Adding the second, third, fifth or ninth server shares the network again: every device reconnects with a new address.
+
+## Profiles and keys
+
+A profile identifies a device, not a person. Create one profile per device: you can then revoke the access of one device without affecting the others.
+
+A profile relies on three elements:
+
+- the **private key** is generated on the device or in your browser. It is never sent to Numspot, which cannot give it back;
+- the **certificate signing request** (CSR) is made from the key and contains no secret. You provide it when you create the profile;
+- the **OpenVPN file** (`.ovpn`) contains the addresses of the servers and the certificate of the device. It does not contain the private key, and can be downloaded as often as needed.
+
+The certificate of a profile is valid for one year and is not renewed automatically: see [Renew or recover a profile](/docs/network-v2/client-vpns/guides/renew-a-profile/).
+
+## Access scope
+
+Every profile of a client VPN reaches everything that is attached to this client VPN. To give two groups of users access to different resources, create one client VPN per group.
+
+An attachment opens all the subnets of the VPC, including the subnets created later. With the API, you can restrict it to a list of subnets.
+
+## Management page
+
+The management page shows the servers, the connected devices, the attached VPC and the profiles. It is read-only: changes are made with the console or the API.
+
+It is exposed on a private address, on port 8443, in the subnet chosen when the client VPN is created. It is closed until you [set its password](/docs/network-v2/client-vpns/actions/management-page/).
+
+## Status values
+
+A client VPN, its servers, its VPC attachments and its profiles are always in one of the following states:
+
+| Status | Description |
+| --- | --- |
+| `PENDING` | The request is accepted and is being processed. A VPC attachment also stays in this state as long as the VPC cannot be served |
+| `READY` | The resource is operational |
+| `FAILED` | The request was rejected. For a profile, the certificate request was refused or the certificate has expired |
+| `DELETING` | The resource is being deleted |
+
+Profiles and VPC attachments also carry a `statusReason` field, which gives the reason for the status: see [Troubleshoot a client VPN](/docs/network-v2/client-vpns/guides/troubleshooting/).
+
+## IAM permissions
+
+The permissions apply to the client VPN as a whole: there is no permission on a single profile, server or attachment.
+
+| Permission | Allows you to |
+| --- | --- |
+| **network.clientvpn.get** | Read the client VPN, its servers, its attachments and its profiles, including the OpenVPN file of every profile |
+| **network.clientvpn.create** | Create a client VPN |
+| **network.clientvpn.update** | Change the configuration, manage the servers, the attachments and the profiles, and set the password of the management page |
+| **network.clientvpn.delete** | Delete the client VPN |
+
+Attaching a VPC also requires the **network.vpc.update** permission on this VPC.
+
+## Limits
+
+| Item | Limit |
+| --- | --- |
+| Servers per client VPN | 16 |
+| Subnets listed in a VPC attachment | 64 |
+| Peerings per VPC | 32. Each attached client VPN uses one, in addition to the [VPC peerings](/docs/network-v2/vpc-peerings/concepts/) |
+| Name of a client VPN or of a profile | 63 characters: lowercase letters, digits and hyphens, starting with a letter and not ending with a hyphen |
+| Description of a profile | 256 characters |
+| Key of a profile | ECDSA (Elliptic Curve Digital Signature Algorithm), P-384 or P-521 curve |
+| Tags per client VPN | 20 |

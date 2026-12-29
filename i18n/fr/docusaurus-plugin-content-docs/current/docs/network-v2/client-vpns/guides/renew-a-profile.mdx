@@ -1,0 +1,53 @@
+---
+title: Renouveler ou récupérer un profil de client VPN
+description: "Remplacer un profil de client VPN avant son expiration, récupérer un fichier OpenVPN perdu et mettre à jour les appareils après un changement de serveurs."
+sidebar_label: Renouveler ou récupérer un profil
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-28
+---
+
+# Renouveler ou récupérer un profil de client VPN
+
+Ce guide explique que faire lorsqu'un profil de [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) expire, lorsqu'un fichier est perdu ou lorsque les serveurs changent.
+
+| Situation | Action | Nouvelle clé |
+| --- | --- | --- |
+| Le profil expire bientôt | Créer un nouveau profil, puis supprimer l'ancien | Oui |
+| Le profil a expiré | Le supprimer, puis en créer un nouveau | Oui |
+| La clé privée est perdue | Supprimer le profil, puis en créer un nouveau | Oui |
+| Le fichier OpenVPN est perdu | Le télécharger à nouveau | Non |
+| Les serveurs ou leurs noms ont changé | Télécharger à nouveau le fichier OpenVPN | Non |
+
+## Trouver les profils qui expirent bientôt
+
+Le certificat d'un profil est valable un an. Il n'est pas renouvelé automatiquement et aucune notification n'est envoyée.
+
+- Avec la console, l'onglet **Profils** affiche la date d'expiration de chaque profil, et indique « Expire bientôt » pendant les 30 derniers jours.
+- Avec l'API, le champ `expiresAt` donne la fin de validité.
+
+## Renouveler un profil sans interruption
+
+1. [Créez un nouveau profil](/fr/docs/network-v2/client-vpns/actions/create-profile/) avec une nouvelle clé et un autre nom, par exemple `laptop-alice-2027`. Le nom de l'ancien profil n'est pas disponible tant que celui-ci n'est pas supprimé.
+2. Installez les nouveaux fichiers sur l'appareil, puis [connectez-le](/fr/docs/network-v2/client-vpns/guides/connect-a-device/).
+3. [Supprimez l'ancien profil](/fr/docs/network-v2/client-vpns/actions/revoke-profile/), puis ses fichiers sur l'appareil.
+
+## Remplacer un profil expiré
+
+Un profil expiré a l'état `FAILED`, avec la raison `Expired`. Son appareil ne peut plus se connecter, et son nom reste utilisé.
+
+Supprimez le profil et attendez que l'API renvoie `404`, ou qu'il disparaisse de la liste dans la console. Créez ensuite un nouveau profil, avec le même nom si nécessaire.
+
+## Remplacer une clé privée perdue
+
+Numspot ne reçoit jamais la clé privée et ne peut pas la redonner. Supprimez le profil et créez-en un autre, avec une nouvelle clé. Si la clé a pu être volée, suivez les étapes de [Appareil perdu ou volé](/fr/docs/network-v2/client-vpns/actions/revoke-profile/#appareil-perdu-ou-volé).
+
+## Mettre à jour le fichier OpenVPN
+
+Le fichier OpenVPN liste les serveurs du client VPN. Il est mis à jour lorsque les serveurs, la zone DNS (Domain Name System) ou le nom d'hôte changent, mais pas la copie installée sur un appareil :
+
+- tant que l'un des serveurs de l'ancien fichier existe, l'appareil s'y connecte, mais ne connaît pas les nouveaux serveurs ;
+- si aucun serveur de l'ancien fichier n'existe, l'appareil ne peut plus se connecter.
+
+Téléchargez à nouveau le fichier, depuis le menu **Actions** du profil dans la console ou avec le champ `ovpn` de l'API, puis remplacez le fichier sur l'appareil. La clé privée et le certificat ne changent pas.

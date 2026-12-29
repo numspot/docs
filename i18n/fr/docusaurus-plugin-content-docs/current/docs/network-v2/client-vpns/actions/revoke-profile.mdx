@@ -1,0 +1,107 @@
+---
+title: Révoquer un profil de client VPN
+sidebar_label: Révoquer un profil
+sidebar_position: 9
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Révoquer un profil de client VPN
+
+Pour retirer à un appareil l'accès à un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network), supprimez son profil. Le certificat est révoqué : l'appareil est déconnecté et ne peut plus se connecter. Les autres appareils ne sont pas affectés.
+
+:::warning
+La suppression d'un profil est irréversible. Pour redonner l'accès, créez un autre profil avec une nouvelle clé.
+:::
+
+## Permissions
+
+:::info
+Ces actions nécessitent les permissions IAM suivantes :
+
+- **network.clientvpn.update** pour supprimer un profil, quelle que soit la personne qui l'a créé ;
+- **network.clientvpn.get** pour lister les profils.
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/10-profiles-tab.png", text: "Ouvrez le client VPN, puis l'onglet Profils. Ouvrez le menu Actions du profil à supprimer, puis cliquez sur « Supprimer ».", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/12-delete-profile.png", text: "Saisissez le nom du profil pour confirmer, puis cliquez sur « Supprimer définitivement ».", hotspot: { x: 0.5374, y: 0.7, w: 0.1135, h: 0.047 } },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**, puis sur le client VPN.
+
+3. Dans l'onglet **Profils**, ouvrez le menu **Actions** du profil à supprimer, puis cliquez sur **Supprimer**. La fenêtre **Suppression d'un profil client** apparaît.
+
+4. Saisissez le nom du profil pour confirmer.
+
+5. Cliquez sur **Supprimer définitivement**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Trouver le profil
+
+La requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/profiles` permet de lister les profils du client VPN dont l'ID est donné en paramètre de chemin `clientVpnId`. Si la réponse contient un champ `nextPageToken`, la liste continue sur la page suivante.
+
+Une liste vide peut aussi signifier que l'ID du client VPN est erroné : vérifiez-le.
+
+**Exemple de réponse**
+
+```json
+{
+  "items": [
+    {
+      "id": "00000000-0000-7000-8000-000000000040",
+      "clientVpnId": "00000000-0000-7000-8000-000000000010",
+      "name": "laptop-alice",
+      "description": "Laptop of Alice",
+      "serial": "0x1A2B3C4D5E6F708192A3B4C5D6E7F80910111213",
+      "expiresAt": "2027-12-28T10:30:00Z",
+      "status": "READY",
+      "statusReason": "Issued",
+      "statusMessage": "the profile is ready",
+      "createdAt": "2026-12-28T10:30:00Z",
+      "updatedAt": "2026-12-28T10:30:00Z"
+    }
+  ]
+}
+```
+
+### Supprimer le profil
+
+La requête `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}/profiles/{profileId}` permet de supprimer le profil dont l'ID est donné en paramètre de chemin `profileId`.
+
+La suppression est asynchrone : la requête renvoie `202`. Interrogez le profil jusqu'à ce que la requête renvoie `404`. Le nom du profil peut alors être réutilisé.
+
+    </TabItem>
+</Tabs>
+
+## Appareil perdu ou volé
+
+1. Supprimez immédiatement tous les profils de l'appareil, dans chaque client VPN.
+2. Fermez les sessions Numspot de son utilisateur, et remplacez les identifiants stockés sur l'appareil.
+3. Vérifiez la liste des profils et des attachements de VPC. Supprimez ceux que personne ne reconnaît dans votre organisation.
+4. Si le mot de passe de la page d'administration était stocké sur l'appareil, [changez-le](/fr/docs/network-v2/client-vpns/actions/management-page/).
+5. Pour le nouvel appareil, [créez un profil](/fr/docs/network-v2/client-vpns/actions/create-profile/) avec une nouvelle clé.
+
+## Départ d'un utilisateur
+
+La suppression du compte Numspot d'un utilisateur ne déconnecte pas ses appareils : un appareil se connecte avec son profil, et non avec un compte. Supprimez les profils de ses appareils, puis changez le mot de passe de la page d'administration s'il le connaissait.

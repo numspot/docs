@@ -1,0 +1,74 @@
+---
+title: Connect a device to a client VPN
+description: "Connect a computer or a phone with OpenVPN: file location, command line, single-file profile and connection check."
+sidebar_label: Connect a device
+sidebar_position: 1
+draft: false
+last_update:
+  date: 2026-12-28
+---
+
+# Connect a device to a client VPN
+
+This guide explains how to connect a device with its [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) profile.
+
+## Before you start
+
+- The client VPN has at least one server in the `READY` state.
+- The [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) to reach is attached, with the status `READY`.
+- You have the two files of the [profile](/docs/network-v2/client-vpns/actions/create-profile/): `profile-<id>.ovpn` and `profile-<id>.key`.
+- OpenVPN 2.5 or later is installed on the device. Earlier versions cannot read the profile.
+
+## Connect from the command line
+
+1. Place the two files in the same folder, without renaming them.
+
+2. From this folder, start OpenVPN with administrator rights. On Linux and macOS:
+
+    ```bash
+    PROFILE_ID=your-profile-id
+    sudo openvpn --config "profile-$PROFILE_ID.ovpn"
+    ```
+
+3. The device is connected when the line `Initialization Sequence Completed` appears. Keep the program running. Press `Ctrl+C` to disconnect.
+
+OpenVPN looks for the key in the folder it is started from. To start it from another folder, add the `--cd` option followed by the path of the folder that contains the two files, before `--config`.
+
+## Connect with an application that imports a single file
+
+Some applications, on phones in particular, import only one file. This file must contain the private key.
+
+With the console, download the complete file: see [Create a client VPN profile](/docs/network-v2/client-vpns/actions/create-profile/). From the command line, create it in the folder that contains the two files:
+
+```bash
+PROFILE_ID=your-profile-id
+(
+  umask 077
+  {
+    sed '/^key /,$d' "profile-$PROFILE_ID.ovpn"
+    echo '<key>'
+    cat "profile-$PROFILE_ID.key"
+    echo '</key>'
+    sed '1,/^key /d' "profile-$PROFILE_ID.ovpn"
+  } > "profile-$PROFILE_ID-complete.ovpn"
+)
+```
+
+:::warning
+Anyone who has the complete file can connect. Transfer it directly to the device, not by email or chat, and delete every copy after the import.
+:::
+
+## Check the connection
+
+- From the device, reach a resource of an attached VPC by its private IP address.
+- On the [management page](/docs/network-v2/client-vpns/actions/management-page/), the device appears in "Connected clients" with the name of its profile.
+
+If the connection fails, see [Troubleshoot a client VPN](/docs/network-v2/client-vpns/guides/troubleshooting/).
+
+## Protect the access
+
+- Generate a new key for each profile, on the device that uses it.
+- Never send a private key by email, chat or ticket.
+- Encrypt the disk of the device and lock its session.
+- Do not use the same profile on two devices: on the same server, the second connection disconnects the first one.
+- Filter the traffic from the client network in your VPC as well: the client VPN opens the access to subnets, not to a single service.

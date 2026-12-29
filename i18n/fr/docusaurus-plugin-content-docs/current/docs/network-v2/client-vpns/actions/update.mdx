@@ -1,0 +1,92 @@
+---
+title: Modifier un client VPN
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Modifier un client VPN
+
+Vous pouvez modifier les noms DNS (Domain Name System), la MTU (Maximum Transmission Unit) du tunnel et les tags d'un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network). Le nom, le réseau des clients et le subnet (sous-réseau) de la page d'administration ne sont pas modifiables.
+
+:::warning
+La configuration est entièrement remplacée : un champ absent de la requête, ou vidé dans la console, reprend sa valeur par défaut. Une modification de la MTU redémarre les serveurs un par un, et leurs appareils se reconnectent à un autre serveur.
+:::
+
+## Permissions
+
+:::info
+Cette action nécessite la permission IAM suivante :
+
+- **network.clientvpn.update**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/03-overview.png", text: "Ouvrez le client VPN, puis le menu d'actions de la page détaillée.", hotspot: { x: 0.9531, y: 0.1086, w: 0.0299, h: 0.059 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/03-overview.png", text: "Cliquez sur « Modifier la configuration »." },
+    { img: "/img/walkthrough/network-v2/client-vpns/13-update.png", text: "Modifiez les champs Zone DNS publique, Nom d'hôte unique et MTU du tunnel, puis cliquez sur « Modifier ».", hotspot: { x: 0.7224, y: 0.9357, w: 0.0626, h: 0.0617 } },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**, puis sur le client VPN à modifier.
+
+3. Ouvrez le menu d'actions de la page détaillée, puis cliquez sur **Modifier la configuration**. La page **Modifier le client VPN** apparaît.
+
+4. Modifiez les champs « Zone DNS publique », « Nom d'hôte unique » et « MTU du tunnel ».
+
+5. Cliquez sur **Modifier**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `PUT /network/spaces/{spaceId}/clientVpns/{clientVpnId}` permet de modifier le client VPN dont l'ID est donné en paramètre de chemin `clientVpnId`.
+
+La modification est asynchrone : la requête renvoie `202` avec l'état actuel du client VPN. Si elle renvoie `500` parce que le client VPN a changé pendant l'appel, rien n'est écrit : renvoyez la requête.
+
+### Paramètres à renseigner
+
+| Paramètre | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `dnsZone` | vpn.example.com | Facultatif. Zone DNS publique du space. Un enregistrement est publié par serveur, et les profils contiennent ces noms à la place des adresses |
+| `hostname` | access.example.com | Facultatif. Nom DNS unique que vous maintenez vous-même. Les profils le contiennent à la place des noms ou des adresses des serveurs |
+| `portMtu` | 1400 | Facultatif. MTU du tunnel, de 576 à 9000. La valeur `0` (par défaut) est automatique |
+| `tags` | env=prod | Facultatif. Tags personnalisés de type clé-valeur. Les tags envoyés remplacent tous les tags existants |
+
+### Exemple de requête
+
+```json
+{
+  "hostname": "access.example.com",
+  "portMtu": 0,
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ]
+}
+```
+
+    </TabItem>
+</Tabs>
+
+## Effet sur les profils
+
+Après une modification de la zone DNS ou du nom d'hôte, le fichier OpenVPN de chaque profil contient les nouveaux noms. Le certificat ne change pas. Téléchargez à nouveau chaque fichier et remplacez celui de l'appareil : consultez [Renouveler ou récupérer un profil](/fr/docs/network-v2/client-vpns/guides/renew-a-profile/).

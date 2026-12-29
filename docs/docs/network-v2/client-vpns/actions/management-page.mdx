@@ -1,0 +1,103 @@
+---
+title: Set the password of the client VPN management page
+sidebar_label: Set the management page password
+sidebar_position: 10
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Set the password of the management page
+
+The management page shows the live state of a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network): servers, connected devices, attached networks and profiles. It is read-only.
+
+The page has no password when the client VPN is created: it stays closed until you set one. The same action replaces a forgotten password, which nobody can read, Numspot included.
+
+:::info
+A new password can take up to a minute and a half to apply. It ends the open sessions of the page. The connected devices are not affected.
+:::
+
+## Permissions
+
+:::info
+This action requires the following IAM permission:
+
+- **network.clientvpn.update**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN.
+
+3. In the "Management page" section of the **Overview** tab, click **Change password**. The **Change password** dialog appears.
+
+4. Click **Change password**. The password is generated in your browser, and Numspot receives only its hash.
+
+5. Copy the password and store it in a password manager. It is shown only once.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `PUT /network/spaces/{spaceId}/clientVpns/{clientVpnId}/password` request lets you set the password of the management page of the client VPN whose ID is given as the `clientVpnId` path parameter. You send the hash of the password, never the password itself.
+
+### Generate a password and its hash
+
+The following command requires Python 3.6 or later. It displays the password, to store in a password manager, and its hash, to send to the API:
+
+```bash
+python3 - <<'EOF'
+import base64, hashlib, secrets, string
+
+letters = string.ascii_letters + string.digits
+password = "".join(secrets.choice(letters) for _ in range(32))
+salt = secrets.token_bytes(16)
+digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600000)
+
+def encode(data):
+    return base64.b64encode(data).decode().rstrip("=")
+
+print("password: " + password)
+print("hash: $pbkdf2-sha256$i=600000$" + encode(salt) + "$" + encode(digest))
+EOF
+```
+
+If you use another tool, the hash must have the form `$pbkdf2-sha256$i=<iterations>$<salt>$<hash>`: PBKDF2-HMAC-SHA256, 600000 to 2000000 iterations, a random salt of 16 bytes and a hash of 32 bytes, both in base64 without padding.
+
+### Send the hash
+
+Set the variables, then send the request. Keep the single quotes around the hash, which contains `$` characters:
+
+```bash
+API=https://api.eu-west-2.numspot.com
+TOKEN=your-access-token
+SPACE_ID=your-space-id
+CLIENT_VPN_ID=your-client-vpn-id
+HASH='your-password-hash'
+
+jq -n --arg hash "$HASH" '{passwordHash: $hash}' > password.json
+
+curl -sS --fail-with-body -X PUT "$API/network/spaces/$SPACE_ID/clientVpns/$CLIENT_VPN_ID/password" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d @password.json
+```
+
+The request returns `202` with the current state of the client VPN. The response contains neither the password nor its hash. If the request returns `500` because the client VPN changed during the call, nothing is written: send it again.
+
+    </TabItem>
+</Tabs>
+
+## Open the management page
+
+1. Get the address of the page: it is displayed in the "Management page" section of the console, and in the `managementAddress` field of the API. It has the form `https://<private address>:8443`.
+2. Open this address from the subnet chosen when the client VPN was created, or from a device connected to this client VPN if the [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) of this subnet is attached to it. The page is reachable neither from the Internet, nor from the other subnets of the VPC.
+3. The browser displays a certificate warning, because the page is opened by its address. Check that the address is the one given by the console or the API before you continue.
+4. Log in with the user name `admin` and the password that you set.

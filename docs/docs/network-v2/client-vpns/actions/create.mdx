@@ -1,0 +1,125 @@
+---
+title: Create a client VPN
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-29
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Create a client VPN
+
+You can create a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) to give remote devices access to one or several [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) of a space.
+
+The space must contain at least one [subnet](/docs/network-v2/subnets/concepts/): the management page of the client VPN is exposed on a private address of this subnet.
+
+:::warning
+The name, the client network and the subnet of the management page cannot be changed after the creation.
+:::
+
+## Permissions
+
+:::info
+This action requires the following IAM permission:
+
+- **network.clientvpn.create**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "From the left-hand side menu, click Network → Client VPNs." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "On the client VPN list page, click “Create a Client VPN”.", hotspot: { x: 0.834, y: 0.2064, w: 0.1293, h: 0.0643 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/02-create.png", text: "Enter the client VPN name (optional), the client IP range (optional, 10.8.0.0/16 by default) and select the management page subnet." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/02-create.png", text: "Click “Create”. The client VPN appears in the list with the status Pending, then Ready.", hotspot: { x: 0.7238, y: 0.9088, w: 0.0599, h: 0.050 } },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**.
+
+3. On the client VPN list page, click **Create a Client VPN**. The **Creating a client VPN** page appears.
+
+4. In the "Client VPN name" field, enter a name (optional).
+
+5. In the "Client IP range" field, enter the client network, for example `10.20.0.0/16`. If the field is empty, `10.8.0.0/16` is used.
+
+6. In the "Management page subnet" field, select the subnet in which the management page is exposed.
+
+7. Click **Create**. The client VPN appears in the list with the status "Pending", then "Ready".
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `POST /network/spaces/{spaceId}/clientVpns` request lets you create a client VPN in the space whose ID is given as the `spaceId` path parameter.
+
+The creation is asynchronous: the request returns `202` with the client VPN in the `PENDING` state. Poll the `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}` request until the status becomes `READY` or `FAILED`.
+
+The request returns `404` if the subnet does not exist in the space, and `409` if a client VPN of the space already has the same name.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `subnetId` | 00000000-0000-7000-8000-000000000060 | Identifier of the subnet in which the management page is exposed |
+| `name` | remote-access | Optional. Name of the client VPN, unique in the space |
+| `clientCidr` | 10.20.0.0/16 | Optional. Client network, `10.8.0.0/16` by default. See [Client network](/docs/network-v2/client-vpns/concepts/#client-network) |
+| `tags` | env=prod | Optional. Custom key-value tags attached to the client VPN |
+
+### Example request
+
+```json
+{
+  "name": "remote-access",
+  "clientCidr": "10.20.0.0/16",
+  "subnetId": "00000000-0000-7000-8000-000000000060",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ]
+}
+```
+
+### Example response
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000010",
+  "name": "remote-access",
+  "clientCidr": "10.20.0.0/16",
+  "subnetId": "00000000-0000-7000-8000-000000000060",
+  "dnsZone": "",
+  "hostname": "",
+  "portMtu": 0,
+  "status": "PENDING",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ],
+  "createdAt": "2026-12-28T10:00:00Z",
+  "updatedAt": "2026-12-28T10:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>
+
+## Next steps
+
+No device can connect until the client VPN has a server. [Add a server](/docs/network-v2/client-vpns/actions/manage-servers/), then [attach a VPC](/docs/network-v2/client-vpns/actions/attach-vpc/).

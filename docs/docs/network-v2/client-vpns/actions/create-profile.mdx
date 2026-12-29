@@ -1,0 +1,174 @@
+---
+title: Create a client VPN profile
+sidebar_label: Create a profile
+sidebar_position: 8
+draft: false
+last_update:
+  date: 2026-12-29
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Create a client VPN profile
+
+A profile gives one device access to a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network). Create one profile per device, with a new key each time.
+
+The client VPN must have at least one server in the `READY` state: the OpenVPN file contains the addresses of the servers.
+
+:::warning
+The private key is never sent to Numspot. If you lose it, nobody can give it back: delete the profile and create another one.
+:::
+
+## Permissions
+
+:::info
+These actions require the following IAM permissions:
+
+- **network.clientvpn.update** to create the profile;
+- **network.clientvpn.get** to download the OpenVPN file.
+
+:::
+
+## Choose how to generate the key
+
+- **In the browser**, with the console: the simplest way when you are on the device that will connect;
+- **On the device**, with a certificate signing request (CSR): the way to use when the device belongs to someone else, for a machine without a browser, or with the API. The user of the device sends you the CSR only, which contains no secret, and you send back the OpenVPN file.
+
+To generate the key and the CSR on the device, run the following commands. Replace `laptop-alice` with the name of the device:
+
+```bash
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -pkeyopt ec_param_enc:named_curve -out profile.key
+chmod 600 profile.key
+openssl req -new -key profile.key -subj "/CN=laptop-alice" -out profile.csr
+```
+
+The CSR must meet the following conditions:
+
+- the key is an ECDSA (Elliptic Curve Digital Signature Algorithm) key, on the P-384 or P-521 curve;
+- the common name (CN) is not empty. It gives no right;
+- the CSR contains no extension, such as a subject alternative name.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/10-profiles-tab.png", text: "Open the client VPN, then the Profiles tab." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/10-profiles-tab.png", text: "Click “Create a profile”.", hotspot: { x: 0.8646, y: 0.3056, w: 0.1100, h: 0.0643 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/11-create-profile.png", text: "Enter the name of the device, a description (optional), choose the origin of the key, then click “Create a profile”.", hotspot: { x: 0.6605, y: 0.8324, w: 0.0939, h: 0.0643 } },
+  ]}
+/>
+
+### Create the profile
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN.
+
+3. In the **Profiles** tab, click **Create a profile**. The **Create a profile** dialog appears.
+
+4. In the "Name" field, enter the name of the device, for example `laptop-alice`. The name is unique in the client VPN and cannot be changed.
+
+5. In the "Description" field, enter a free text (optional), for example the user of the device.
+
+6. Choose the origin of the key:
+    - "Make the key in this browser": the key is generated in your browser;
+    - "I have a certificate request": paste the content of the `profile.csr` file, or import the file. Never paste the private key.
+
+7. Click **Create a profile**.
+
+8. Keep the private key:
+    - if the key was generated in the browser, it is downloaded as `profile-<id>.key`. Check that the file is in your downloads before you close the window: it is the only copy;
+    - if you provided a CSR, rename your key file with the name shown in the window, `profile-<id>.key`.
+
+### Download the profile
+
+1. When the profile has the status "Ready", open its **Actions** menu in the **Profiles** tab, then click **Download**.
+
+2. Choose the format suited to the device:
+    - "For a computer: two files": click **Download the profile (.ovpn)**, then place the file in the same folder as the key, without renaming them;
+    - "For a phone: a single file": select your key file if the console asks for it, then download the complete file. The key is read in your browser and is not sent.
+
+The complete file contains the private key: anyone who has it can connect. Do not send it to anyone, and delete it after the import.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Create the profile
+
+The `POST /network/spaces/{spaceId}/clientVpns/{clientVpnId}/profiles` request lets you create a profile in the client VPN whose ID is given as the `clientVpnId` path parameter.
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `name` | laptop-alice | Name of the profile, unique in the client VPN. It cannot be changed |
+| `csr` | -----BEGIN CERTIFICATE REQUEST-----… | Content of the `profile.csr` file: a single PEM (Privacy Enhanced Mail) block, whose lines end with a line feed (LF) |
+| `description` | Laptop of Alice | Optional. Free text, 256 characters at most |
+
+The request returns `404` if the client VPN does not exist, and `409` if a profile of the client VPN already has this name, even in the `FAILED` state.
+
+Set the variables, then send the request from the folder that contains the CSR:
+
+```bash
+API=https://api.eu-west-2.numspot.com
+TOKEN=your-access-token
+SPACE_ID=your-space-id
+CLIENT_VPN_ID=your-client-vpn-id
+
+jq -n --arg name "laptop-alice" --rawfile csr profile.csr \
+  '{name: $name, csr: $csr, description: "Laptop of Alice"}' > profile.json
+
+curl -sS --fail-with-body -X POST "$API/network/spaces/$SPACE_ID/clientVpns/$CLIENT_VPN_ID/profiles" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d @profile.json
+```
+
+**Example response**
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000040",
+  "clientVpnId": "00000000-0000-7000-8000-000000000010",
+  "name": "laptop-alice",
+  "description": "Laptop of Alice",
+  "serial": "",
+  "ovpn": "",
+  "status": "PENDING",
+  "statusReason": "",
+  "statusMessage": "",
+  "createdAt": "2026-12-28T10:30:00Z",
+  "updatedAt": "2026-12-28T10:30:00Z"
+}
+```
+
+### Download the profile
+
+The creation is asynchronous. Poll the `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/profiles/{profileId}` request until the status becomes `READY` or `FAILED`:
+
+```bash
+PROFILE_ID=your-profile-id
+
+curl -sS --fail-with-body "$API/network/spaces/$SPACE_ID/clientVpns/$CLIENT_VPN_ID/profiles/$PROFILE_ID" \
+  -H "Authorization: Bearer $TOKEN" | jq '{name, status, statusReason, statusMessage, serial, expiresAt}'
+```
+
+When the profile is `READY`, save the content of the `ovpn` field and rename the key: the OpenVPN file refers to it as `profile-<id>.key`.
+
+```bash
+curl -sS --fail-with-body "$API/network/spaces/$SPACE_ID/clientVpns/$CLIENT_VPN_ID/profiles/$PROFILE_ID" \
+  -H "Authorization: Bearer $TOKEN" | jq -j .ovpn > "profile-$PROFILE_ID.ovpn"
+
+mv profile.key "profile-$PROFILE_ID.key"
+```
+
+    </TabItem>
+</Tabs>
+
+## Next steps
+
+[Connect the device](/docs/network-v2/client-vpns/guides/connect-a-device/) with the OpenVPN file and the private key.

@@ -1,0 +1,125 @@
+---
+title: Créer un client VPN
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Créer un client VPN
+
+Vous pouvez créer un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) pour donner à des appareils distants l'accès aux [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) d'un space.
+
+Le space doit contenir au moins un [subnet](/fr/docs/network-v2/subnets/concepts/) (sous-réseau) : la page d'administration du client VPN est exposée sur une adresse privée de ce subnet.
+
+:::warning
+Le nom, le réseau des clients et le subnet de la page d'administration ne sont pas modifiables après la création.
+:::
+
+## Permissions
+
+:::info
+Cette action nécessite la permission IAM suivante :
+
+- **network.clientvpn.create**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Client VPNs." },
+    { img: "/img/walkthrough/network-v2/client-vpns/01-list.png", text: "Sur la page de liste des client VPN, cliquez sur « Créer un Client VPN ».", hotspot: { x: 0.834, y: 0.2064, w: 0.1293, h: 0.0643 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/02-create.png", text: "Saisissez le nom du client VPN (facultatif), la plage IP des clients (facultative, 10.8.0.0/16 par défaut) et sélectionnez le subnet de la page d'administration." },
+    { img: "/img/walkthrough/network-v2/client-vpns/02-create.png", text: "Cliquez sur « Créer ». Le client VPN apparaît dans la liste avec le statut En attente, puis Prêt.", hotspot: { x: 0.7238, y: 0.9088, w: 0.0599, h: 0.067 } },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**.
+
+3. Sur la page de liste des client VPN, cliquez sur **Créer un Client VPN**. La page **Création d'un client VPN** apparaît.
+
+4. Dans le champ « Nom du client VPN », saisissez un nom (facultatif).
+
+5. Dans le champ « Plage IP des clients », saisissez le réseau des clients, par exemple `10.20.0.0/16`. Si le champ est vide, `10.8.0.0/16` est utilisé.
+
+6. Dans le champ "Subnet de la page d'administration", sélectionnez le subnet dans lequel la page d'administration est exposée.
+
+7. Cliquez sur **Créer**. Le client VPN apparaît dans la liste avec le statut « En attente », puis « Prêt ».
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `POST /network/spaces/{spaceId}/clientVpns` permet de créer un client VPN dans le space dont l'ID est donné en paramètre de chemin `spaceId`.
+
+La création est asynchrone : la requête renvoie `202` avec le client VPN à l'état `PENDING`. Interrogez la requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}` jusqu'à ce que l'état devienne `READY` ou `FAILED`.
+
+La requête renvoie `404` si le subnet n'existe pas dans le space, et `409` si un client VPN du space porte déjà le même nom.
+
+### Paramètres à renseigner
+
+| Paramètre | Valeur d'exemple | Description |
+| --- | --- | --- |
+| `subnetId` | 00000000-0000-7000-8000-000000000060 | Identifiant du subnet dans lequel la page d'administration est exposée |
+| `name` | remote-access | Facultatif. Nom du client VPN, unique dans le space |
+| `clientCidr` | 10.20.0.0/16 | Facultatif. Réseau des clients, `10.8.0.0/16` par défaut. Consultez [Réseau des clients](/fr/docs/network-v2/client-vpns/concepts/#réseau-des-clients) |
+| `tags` | env=prod | Facultatif. Tags personnalisés de type clé-valeur attachés au client VPN |
+
+### Exemple de requête
+
+```json
+{
+  "name": "remote-access",
+  "clientCidr": "10.20.0.0/16",
+  "subnetId": "00000000-0000-7000-8000-000000000060",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ]
+}
+```
+
+### Exemple de réponse
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000010",
+  "name": "remote-access",
+  "clientCidr": "10.20.0.0/16",
+  "subnetId": "00000000-0000-7000-8000-000000000060",
+  "dnsZone": "",
+  "hostname": "",
+  "portMtu": 0,
+  "status": "PENDING",
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ],
+  "createdAt": "2026-12-28T10:00:00Z",
+  "updatedAt": "2026-12-28T10:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>
+
+## Étapes suivantes
+
+Aucun appareil ne peut se connecter tant que le client VPN n'a pas de serveur. [Ajoutez un serveur](/fr/docs/network-v2/client-vpns/actions/manage-servers/), puis [attachez un VPC](/fr/docs/network-v2/client-vpns/actions/attach-vpc/).

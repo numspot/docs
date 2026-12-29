@@ -1,0 +1,96 @@
+---
+title: Update a client VPN
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-29
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Update a client VPN
+
+You can update the DNS (Domain Name System) names, the tunnel MTU (Maximum Transmission Unit) and the tags of a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network). The name, the client network and the subnet of the management page cannot be changed.
+
+:::warning
+The configuration is replaced entirely: a field absent from the request, or emptied in the console, returns to its default value. A change of the MTU restarts the servers one at a time, and their devices reconnect to another server.
+:::
+
+## Permissions
+
+:::info
+This action requires the following IAM permission:
+
+- **network.clientvpn.update**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/03-overview.png", text: "Open the client VPN, then the actions menu of the details page.", hotspot: { x: 0.9531, y: 0.1086, w: 0.0299, h: 0.059 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/03-overview.png", text: "Click “Update configuration”." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/13-update.png", text: "Change the Public DNS zone, Single hostname and Tunnel MTU fields, then click “Update”.", hotspot: { x: 0.7224, y: 0.9357, w: 0.0626, h: 0.0617 } },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**, then click the client VPN to update.
+
+3. Open the actions menu of the details page, then click **Update configuration**. The **Update the client VPN** page appears.
+
+4. Change the "Public DNS zone", "Single hostname" and "Tunnel MTU" fields.
+
+5. Click **Update**.
+
+:::note
+The tags can only be set with the API: the update page does not show them.
+:::
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `PUT /network/spaces/{spaceId}/clientVpns/{clientVpnId}` request lets you update the client VPN whose ID is given as the `clientVpnId` path parameter.
+
+The update is asynchronous: the request returns `202` with the current state of the client VPN. If it returns `500` because the client VPN changed during the call, nothing is written: send the request again.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `dnsZone` | vpn.example.com | Optional. Public DNS zone of the space. One record is published per server, and the profiles contain these names instead of the addresses |
+| `hostname` | access.example.com | Optional. Single DNS name that you maintain yourself. The profiles contain it instead of the names or addresses of the servers |
+| `portMtu` | 1400 | Optional. MTU of the tunnel, from 576 to 9000. The value `0` (default) is automatic |
+| `tags` | env=prod | Optional. Custom key-value tags. The tags sent replace all the existing tags |
+
+### Example request
+
+```json
+{
+  "hostname": "access.example.com",
+  "portMtu": 0,
+  "tags": [
+    {
+      "key": "env",
+      "value": "prod"
+    }
+  ]
+}
+```
+
+    </TabItem>
+</Tabs>
+
+## Effect on the profiles
+
+After a change of the DNS zone or of the hostname, the OpenVPN file of every profile contains the new names. The certificate does not change. Download each file again and replace the one on the device: see [Renew or recover a profile](/docs/network-v2/client-vpns/guides/renew-a-profile/).

@@ -1,0 +1,122 @@
+---
+title: Ajouter ou retirer un serveur de client VPN
+sidebar_label: Ajouter ou retirer un serveur
+sidebar_position: 6
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Ajouter ou retirer un serveur de client VPN
+
+Les appareils se connectent aux serveurs d'un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network). Chaque serveur est un nœud dédié avec sa propre adresse publique, dans la région de votre choix. Un client VPN a jusqu'à 16 serveurs.
+
+:::warning
+L'ajout du deuxième, du troisième, du cinquième ou du neuvième serveur partage à nouveau le réseau des clients : tous les appareils se reconnectent avec une nouvelle adresse.
+:::
+
+## Permissions
+
+:::info
+Ces actions nécessitent les permissions IAM suivantes :
+
+- **network.clientvpn.update** pour ajouter ou retirer un serveur ;
+- **network.clientvpn.get** pour lister les serveurs.
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/04-servers-tab.png", text: "Ouvrez le client VPN, puis l'onglet Serveurs VPN." },
+    { img: "/img/walkthrough/network-v2/client-vpns/04-servers-tab.png", text: "Cliquez sur « Ajouter un serveur ».", hotspot: { x: 0.8748, y: 0.3056, w: 0.0994, h: 0.0623 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/05-add-server.png", text: "Sélectionnez la région du serveur, puis cliquez sur « Ajouter un serveur ». Le serveur apparaît dans la liste avec le statut En attente, puis Prêt.", hotspot: { x: 0.5653, y: 0.6649, w: 0.0875, h: 0.0643 } },
+  ]}
+/>
+
+### Ajouter un serveur
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**, puis sur le client VPN.
+
+3. Dans l'onglet **Serveurs VPN**, cliquez sur **Ajouter un serveur**. La fenêtre **Ajouter un serveur au client VPN** apparaît.
+
+4. Dans le champ "Région", sélectionnez une région. Seules les régions actives du space sont proposées.
+
+5. Cliquez sur **Ajouter un serveur**. Le serveur apparaît dans la liste avec le statut « En attente », puis « Prêt ».
+
+### Retirer un serveur
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/04-servers-tab.png", text: "Dans l'onglet Serveurs VPN, ouvrez le menu Actions du serveur à retirer, puis cliquez sur « Supprimer ».", hotspot: { x: 0.8966, y: 0.4611, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/network-v2/client-vpns/06-delete-server.png", text: "Saisissez l'ID du serveur pour confirmer, puis cliquez sur « Supprimer définitivement ».", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
+
+1. Dans l'onglet **Serveurs VPN**, ouvrez le menu **Actions** du serveur à retirer, puis cliquez sur **Supprimer**.
+
+2. Saisissez l'ID du serveur pour confirmer, puis cliquez sur **Supprimer définitivement**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Ajouter un serveur
+
+La requête `POST /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers` permet d'ajouter un serveur au client VPN dont l'ID est donné en paramètre de chemin `clientVpnId`. Le paramètre `region` doit être l'une des régions actives du space.
+
+La création est asynchrone : la requête renvoie `202` avec le serveur à l'état `PENDING`. Interrogez la requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers/{serverId}` jusqu'à ce que l'état devienne `READY` ou `FAILED`.
+
+La requête renvoie `400` si la région n'est pas active dans le space, et `409` si cette région ne peut pas encore héberger de serveurs de client VPN.
+
+**Exemple de requête**
+
+```json
+{
+  "region": "eu-west-2"
+}
+```
+
+**Exemple de réponse**
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000020",
+  "clientVpnId": "00000000-0000-7000-8000-000000000010",
+  "region": "eu-west-2",
+  "status": "PENDING",
+  "createdAt": "2026-12-28T10:10:00Z",
+  "updatedAt": "2026-12-28T10:10:00Z"
+}
+```
+
+### Lister les serveurs
+
+La requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers` permet de lister les serveurs du client VPN.
+
+### Retirer un serveur
+
+La requête `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}/servers/{serverId}` permet de retirer le serveur dont l'ID est donné en paramètre de chemin `serverId`.
+
+La suppression est asynchrone : la requête renvoie `202`. Interrogez le serveur jusqu'à ce que la requête renvoie `404`. Les appareils connectés au serveur retiré se reconnectent à un autre serveur du client VPN.
+
+    </TabItem>
+</Tabs>
+
+## Effet sur les profils
+
+Le fichier OpenVPN de chaque profil liste les serveurs du client VPN. Il est mis à jour lorsque les serveurs changent, mais pas la copie présente sur un appareil. Après l'ajout ou le retrait d'un serveur, téléchargez à nouveau le fichier et remplacez celui de chaque appareil : consultez [Renouveler ou récupérer un profil](/fr/docs/network-v2/client-vpns/guides/renew-a-profile/).

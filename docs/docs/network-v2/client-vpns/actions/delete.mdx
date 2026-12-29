@@ -1,0 +1,63 @@
+---
+title: Delete a client VPN
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-29
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Delete a client VPN
+
+You can delete a [client VPN](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) from a space when you no longer need it.
+
+:::warning
+Deleting a client VPN is irreversible. The connected devices are disconnected and all the profiles of this client VPN stop working.
+:::
+
+## Permissions
+
+:::info
+This action requires the following IAM permission:
+
+- **network.clientvpn.delete**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "From the left-hand side menu, click Network → Client VPNs. In the list, open the Actions menu of the client VPN to delete, then click “Delete”.", hotspot: { x: 0.885, y: 0.3673, w: 0.068, h: 0.0536 } },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/14-delete.png", text: "Type the name of the client VPN to confirm, then click “Delete permanently”. The deletion is permanent.", hotspot: { x: 0.5374, y: 0.7185, w: 0.1143, h: 0.067 } },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**.
+
+3. In the client VPN list, open the **Actions** menu of the client VPN to delete, then click **Delete**. The **Deleting a client VPN** dialog appears. The action is not available while the client VPN has the status "Pending".
+
+4. Type the name of the client VPN to confirm.
+
+5. Click **Delete permanently**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `DELETE /network/spaces/{spaceId}/clientVpns/{clientVpnId}` request lets you delete the client VPN whose ID is given as the `clientVpnId` path parameter.
+
+The deletion is asynchronous: the request returns `202` with the client VPN in the `DELETING` state. Poll the `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}` request until it returns `404` to confirm that the deletion is complete.
+
+    </TabItem>
+</Tabs>

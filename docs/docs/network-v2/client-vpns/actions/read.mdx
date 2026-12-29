@@ -1,0 +1,109 @@
+---
+title: Read a client VPN
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-29
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Read a client VPN
+
+You can get information about one or more [client VPNs](/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) in a space, such as their client network, their status or the address of their management page.
+
+## Permissions
+
+:::info
+This action requires the following IAM permission:
+
+- **network.clientvpn.get**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1470}
+  height={746}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/client-vpns/01-list.png", text: "From the left-hand side menu, click Network → Client VPNs. The list shows the ID, the client IP range, the status and the creation date of each client VPN." },
+    { img: "/img/walkthrough/en/network-v2/client-vpns/03-overview.png", text: "Click a client VPN to open its details page. The page has four tabs: Overview, VPN servers, Attached VPCs and Profiles."},
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Client VPNs**. The list shows the ID, the client IP range, the status and the creation date of each client VPN.
+
+3. Click a client VPN to open its details page. The page has four tabs:
+    - **Overview**: general information, configuration and management page;
+    - **VPN servers**: the servers, with their region and their status;
+    - **Attached VPCs**: each attached [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) and its status;
+    - **Profiles**: the profiles, with their status and their expiry date.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### List the client VPNs of a space
+
+The `GET /network/spaces/{spaceId}/clientVpns` request lets you list the client VPNs of the space whose ID is given as the `spaceId` path parameter. Optionally, filter the list with the `tags` query parameter, in the `key=value` format.
+
+If the response contains a `nextPageToken` field, the list continues on the next page.
+
+**Example response**
+
+```json
+{
+  "items": [
+    {
+      "id": "00000000-0000-7000-8000-000000000010",
+      "name": "remote-access",
+      "clientCidr": "10.20.0.0/16",
+      "subnetId": "00000000-0000-7000-8000-000000000060",
+      "managementAddress": "https://192.0.2.10:8443",
+      "dnsZone": "",
+      "hostname": "",
+      "portMtu": 0,
+      "status": "READY",
+      "tags": [],
+      "createdAt": "2026-12-28T10:00:00Z",
+      "updatedAt": "2026-12-28T10:00:00Z"
+    }
+  ]
+}
+```
+
+### Read a single client VPN
+
+The `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}` request lets you retrieve the information of the client VPN whose ID is given as the `clientVpnId` path parameter.
+
+The `managementAddress` field is absent until the management page has an address.
+
+**Example response**
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000010",
+  "name": "remote-access",
+  "clientCidr": "10.20.0.0/16",
+  "subnetId": "00000000-0000-7000-8000-000000000060",
+  "managementAddress": "https://192.0.2.10:8443",
+  "dnsZone": "",
+  "hostname": "",
+  "portMtu": 0,
+  "status": "READY",
+  "tags": [],
+  "createdAt": "2026-12-28T10:00:00Z",
+  "updatedAt": "2026-12-28T10:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>

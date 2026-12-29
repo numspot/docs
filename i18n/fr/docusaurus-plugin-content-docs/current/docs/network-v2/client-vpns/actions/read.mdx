@@ -1,0 +1,109 @@
+---
+title: Consulter un client VPN
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Consulter un client VPN
+
+Vous pouvez obtenir des informations sur un ou plusieurs [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) d'un space, comme leur réseau des clients, leur état ou l'adresse de leur page d'administration.
+
+## Permissions
+
+:::info
+Cette action nécessite la permission IAM suivante :
+
+- **network.clientvpn.get**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1920}
+  height={963}
+  steps={[
+    { img: "/img/walkthrough/network-v2/client-vpns/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Client VPNs. La liste affiche l'ID, la plage IP des clients, le statut et la date de création de chaque client VPN." },
+    { img: "/img/walkthrough/network-v2/client-vpns/03-overview.png", text: "Cliquez sur un client VPN pour ouvrir sa page détaillée. La page a quatre onglets : Vue d'ensemble, Serveurs VPN, VPCs et Profils.", hotspot: { x: 0.2619, y: 0.1046, w: 0.2245, h: 0.0737 } },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**. La liste affiche l'ID, la plage IP des clients, le statut et la date de création de chaque client VPN.
+
+3. Cliquez sur un client VPN pour ouvrir sa page détaillée. La page comporte quatre onglets :
+    - **Vue d'ensemble** : informations générales, configuration et page d'administration ;
+    - **Serveurs VPN** : les serveurs, avec leur région et leur statut ;
+    - "VPCs" : chaque [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) attaché et son statut ;
+    - **Profils** : les profils, avec leur statut et leur date d'expiration.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+### Lister les client VPN d'un space
+
+La requête `GET /network/spaces/{spaceId}/clientVpns` permet de lister les client VPN du space dont l'ID est donné en paramètre de chemin `spaceId`. Facultativement, filtrez la liste avec le paramètre de requête `tags`, au format `clé=valeur`.
+
+Si la réponse contient un champ `nextPageToken`, la liste continue sur la page suivante.
+
+**Exemple de réponse**
+
+```json
+{
+  "items": [
+    {
+      "id": "00000000-0000-7000-8000-000000000010",
+      "name": "remote-access",
+      "clientCidr": "10.20.0.0/16",
+      "subnetId": "00000000-0000-7000-8000-000000000060",
+      "managementAddress": "https://192.0.2.10:8443",
+      "dnsZone": "",
+      "hostname": "",
+      "portMtu": 0,
+      "status": "READY",
+      "tags": [],
+      "createdAt": "2026-12-28T10:00:00Z",
+      "updatedAt": "2026-12-28T10:00:00Z"
+    }
+  ]
+}
+```
+
+### Consulter un seul client VPN
+
+La requête `GET /network/spaces/{spaceId}/clientVpns/{clientVpnId}` permet de récupérer les informations du client VPN dont l'ID est donné en paramètre de chemin `clientVpnId`.
+
+Le champ `managementAddress` est absent tant que la page d'administration n'a pas d'adresse.
+
+**Exemple de réponse**
+
+```json
+{
+  "id": "00000000-0000-7000-8000-000000000010",
+  "name": "remote-access",
+  "clientCidr": "10.20.0.0/16",
+  "subnetId": "00000000-0000-7000-8000-000000000060",
+  "managementAddress": "https://192.0.2.10:8443",
+  "dnsZone": "",
+  "hostname": "",
+  "portMtu": 0,
+  "status": "READY",
+  "tags": [],
+  "createdAt": "2026-12-28T10:00:00Z",
+  "updatedAt": "2026-12-28T10:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>

@@ -11,6 +11,17 @@
       ]
     },
     {
+      "service": "Network (multi-region)",
+      "status": "added",
+      "date": "2026-12-28",
+      "title": "Network (multi-region): client VPNs",
+      "description": "A client VPN gives remote devices access to the VPC of a space with OpenVPN 2.5 or later. The new section describes how to create a client VPN, add servers in one or more regions, attach VPC, create and revoke one profile per device, set the password of the management page, connect a device, renew a profile and troubleshoot a connection, with the console and the API.",
+      "components": [
+        "api",
+        "console"
+      ]
+    },
+    {
       "service": "Kubernetes",
       "status": "added",
       "date": "2026-12-18",

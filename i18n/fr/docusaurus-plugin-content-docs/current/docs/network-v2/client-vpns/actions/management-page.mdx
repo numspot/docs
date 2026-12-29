@@ -1,0 +1,103 @@
+---
+title: Définir le mot de passe de la page d'administration d'un client VPN
+sidebar_label: Définir le mot de passe de la page d'administration
+sidebar_position: 10
+draft: false
+last_update:
+  date: 2026-12-28
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Définir le mot de passe de la page d'administration
+
+La page d'administration affiche l'état en direct d'un [client VPN](/fr/docs/network-v2/client-vpns/concepts/) (Virtual Private Network) : serveurs, appareils connectés, réseaux attachés et profils. Elle est en lecture seule.
+
+La page n'a pas de mot de passe à la création du client VPN : elle reste fermée tant que vous n'en avez pas défini un. La même action remplace un mot de passe oublié, que personne ne peut lire, Numspot compris.
+
+:::info
+Un nouveau mot de passe peut mettre jusqu'à une minute et demie à s'appliquer. Il met fin aux sessions ouvertes de la page. Les appareils connectés ne sont pas affectés.
+:::
+
+## Permissions
+
+:::info
+Cette action nécessite la permission IAM suivante :
+
+- **network.clientvpn.update**
+
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Client VPNs**, puis sur le client VPN.
+
+3. Dans la section « Page d'administration » de l'onglet **Vue d'ensemble**, cliquez sur **Changer le mot de passe**. La fenêtre **Changer le mot de passe** apparaît.
+
+4. Cliquez sur **Changer le mot de passe**. Le mot de passe est généré dans votre navigateur, et Numspot n'en reçoit que l'empreinte.
+
+5. Copiez le mot de passe et conservez-le dans un gestionnaire de mots de passe. Il n'est affiché qu'une seule fois.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `PUT /network/spaces/{spaceId}/clientVpns/{clientVpnId}/password` permet de définir le mot de passe de la page d'administration du client VPN dont l'ID est donné en paramètre de chemin `clientVpnId`. Vous envoyez l'empreinte du mot de passe, jamais le mot de passe lui-même.
+
+### Générer un mot de passe et son empreinte
+
+La commande suivante nécessite Python 3.6 ou une version ultérieure. Elle affiche le mot de passe, à conserver dans un gestionnaire de mots de passe, et son empreinte, à envoyer à l'API :
+
+```bash
+python3 - <<'EOF'
+import base64, hashlib, secrets, string
+
+letters = string.ascii_letters + string.digits
+password = "".join(secrets.choice(letters) for _ in range(32))
+salt = secrets.token_bytes(16)
+digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600000)
+
+def encode(data):
+    return base64.b64encode(data).decode().rstrip("=")
+
+print("password: " + password)
+print("hash: $pbkdf2-sha256$i=600000$" + encode(salt) + "$" + encode(digest))
+EOF
+```
+
+Si vous utilisez un autre outil, l'empreinte doit avoir la forme `$pbkdf2-sha256$i=<iterations>$<salt>$<hash>` : PBKDF2-HMAC-SHA256, 600000 à 2000000 itérations, un sel aléatoire de 16 octets et une empreinte de 32 octets, tous deux en base64 sans remplissage.
+
+### Envoyer l'empreinte
+
+Définissez les variables, puis envoyez la requête. Conservez les guillemets simples autour de l'empreinte, qui contient des caractères `$` :
+
+```bash
+API=https://api.eu-west-2.numspot.com
+TOKEN=your-access-token
+SPACE_ID=your-space-id
+CLIENT_VPN_ID=your-client-vpn-id
+HASH='your-password-hash'
+
+jq -n --arg hash "$HASH" '{passwordHash: $hash}' > password.json
+
+curl -sS --fail-with-body -X PUT "$API/network/spaces/$SPACE_ID/clientVpns/$CLIENT_VPN_ID/password" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d @password.json
+```
+
+La requête renvoie `202` avec l'état actuel du client VPN. La réponse ne contient ni le mot de passe, ni son empreinte. Si la requête renvoie `500` parce que le client VPN a changé pendant l'appel, rien n'est écrit : renvoyez-la.
+
+    </TabItem>
+</Tabs>
+
+## Ouvrir la page d'administration
+
+1. Récupérez l'adresse de la page : elle est affichée dans la section « Page d'administration » de la console, et dans le champ `managementAddress` de l'API. Elle a la forme `https://<adresse privée>:8443`.
+2. Ouvrez cette adresse depuis le subnet (sous-réseau) choisi à la création du client VPN, ou depuis un appareil connecté à ce client VPN si le [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) de ce subnet lui est attaché. La page n'est joignable ni depuis Internet, ni depuis les autres subnets du VPC.
+3. Le navigateur affiche un avertissement de certificat, car la page est ouverte par son adresse. Vérifiez que l'adresse est celle donnée par la console ou l'API avant de continuer.
+4. Connectez-vous avec le nom d'utilisateur `admin` et le mot de passe que vous avez défini.

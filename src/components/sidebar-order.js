@@ -72,6 +72,7 @@ const PINNED_LEVEL1_ORDER = {
     'public-ips',
     'nat-gateways',
     'vpc-peerings',
+    'client-vpns',
   ],
 };
 
