@@ -3,6 +3,8 @@ title: "Object Storage - Concepts"
 sidebar_label: "Concepts"
 sidebar_position: 1
 draft: false
+last_update:
+  date: 2026-12-29
 ---
 
 # Object storage concepts
@@ -10,6 +12,8 @@ draft: false
 Object storage is a storage architecture that manages data as objects accessible by URL, rather than as files. It is particularly efficient and scalable for large amounts of unstructured data, such as backups and archives, images and audio and video content, big data, and so on.
 
 This service is compatible with the AWS (Amazon Web Services) Simple Storage Service (S3) API. You can therefore use the Numspot object storage service with any S3-compatible tool.
+
+Access to the service is authenticated with an AK/SK credential (an access key and its secret key), attached to a service account (recommended) or obtained by exchanging a token — see [Obtaining credentials](/docs/storage/object-storage/quickstart/#1-obtaining-credentials).
 
 ## Buckets
 

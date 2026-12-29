@@ -3,6 +3,8 @@ title: "Object Storage - Concepts"
 sidebar_label: "Concepts"
 sidebar_position: 1
 draft: false
+last_update:
+  date: 2026-12-29
 ---
 
 # Concepts du stockage objet 
@@ -10,6 +12,8 @@ draft: false
 Le stockage objet est une architecture de stockage qui gère les données en tant qu'objets accessibles par URL, plutôt qu'en tant que fichiers. Il est particulièrement efficace et scalable pour les grandes quantités de données non structurées, telles que les sauvegardes et archives, les images et contenus audio et vidéo, le big data, etc.
 
 Ce service est compatible avec l'API Simple Storage Service (S3) d'AWS (Amazon Web Services). Vous pouvez donc utiliser le service de stockage objet Numspot avec n'importe quel outil compatible S3.
+
+L'accès au service est authentifié par un identifiant AK/SK (une clé d'accès et sa clé secrète), rattaché à un compte de service (voie recommandée) ou obtenu en échangeant un token — voir [Obtention des identifiants](/docs/storage/object-storage/quickstart/#1-obtention-des-identifiants).
 
 ## Buckets
 
