@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "service": "Object Storage",
+      "status": "changed",
+      "date": "2026-12-29",
+      "title": "Object Storage : les AK/SK de compte de service deviennent la voie principale d'obtention des identifiants",
+      "description": "Le démarrage rapide Object Storage présente désormais les deux voies d'obtention d'une paire de clés AK/SK : la voie recommandée rattache un identifiant durable à un compte de service, dont l'identifiant hérite des permissions et du périmètre d'espaces, avec une durée de vie configurable de 1 heure à 1 an via expiresIn ; la voie alternative échange un token contre une paire de clés temporaire valable 24 heures. Le guide de configuration de l'AWS CLI, la page de création d'objet et la page de concepts renvoient vers la section reprise.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "Réseau (multi-région)",
       "status": "added",
       "date": "2026-12-28",

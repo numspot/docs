@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "service": "Object Storage",
+      "status": "changed",
+      "date": "2026-12-29",
+      "title": "Object Storage: service account AK/SK presented as the main credential path",
+      "description": "The Object Storage quickstart now presents the two ways of obtaining an AK/SK key pair: the recommended path attaches a durable credential to a service account, whose permissions and space scoping the credential inherits, with a lifetime configurable from 1 hour to 1 year via expiresIn; the alternative path exchanges a token for a temporary 24-hour key pair. The AWS CLI configuration guide, the object creation page and the concepts page link to the reworked section.",
+      "components": [
+        "docs"
+      ]
+    },
+    {
       "service": "Network (multi-region)",
       "status": "added",
       "date": "2026-12-28",
