@@ -3,6 +3,8 @@ title: Créer un objet - stockage objet
 sidebar_label: Créer un objet
 sidebar_position: 1
 draft: false
+last_update:
+  date: 2026-12-29
 ---
 
 import Tabs from '@theme/Tabs';
@@ -12,7 +14,7 @@ import TabItem from '@theme/TabItem';
 
 Vous pouvez déposer un objet dans un [bucket](/docs/storage/object-storage/concepts/) sur lequel vous avez des droits d'écriture. Le service Object Storage Numspot est compatible avec l'API Simple Storage Service (S3) d'AWS (Amazon Web Services) : vous pouvez donc déposer des objets avec n'importe quel outil compatible S3, comme AWS CLI (Command Line Interface).
 
-Avant de commencer, vous devez disposer d'une paire de clés AK/SK (Access Key/Secret Key), obtenue à partir d'un token, comme décrit dans la rubrique [Démarrage rapide](/docs/storage/object-storage/quickstart/).
+Avant de commencer, vous devez disposer d'un identifiant AK/SK (une clé d'accès et sa clé secrète) — voir [Obtention des identifiants](/docs/storage/object-storage/quickstart/#1-obtention-des-identifiants) dans le [Démarrage rapide](/docs/storage/object-storage/quickstart/).
 
 Un objet déposé sans découpage (dépôt simple) est limité à 5 Gio. Pour les fichiers de plus de 100 Mio, il est recommandé d'effectuer un dépôt en plusieurs parties afin de garantir une performance optimale.
 

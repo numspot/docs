@@ -4,7 +4,7 @@ sidebar_label: "Quickstart"
 sidebar_position: 3
 draft: false
 last_update:
-  date: 2026-10-08
+  date: 2026-12-29
 ---
 
 # Quickstart
@@ -13,13 +13,23 @@ By following this tutorial, you will set up the mechanisms that allow you to aut
 
 The complete reference of the Object Storage API is available in the [Scalar OpenAPI documentation](/openapi-object-storage).
 
-## 1. Obtaining a key pair (access and secret)
+## 1. Obtaining credentials
 
-First, you must have an AK/SK [key pair](/docs/compute/keypairs/concept) (Access Key/Secret Key) that allows you to authenticate against the Numspot Object Storage API.
+To authenticate against the Object Storage API, you need an AK/SK credential — an access key (AK) and its secret key (SK). Two paths are available.
 
-To begin, you will need [a token](/docs/iam/concepts/api/#the-access-token).
+### Recommended: an AK/SK attached to a service account
 
-With your token, you must exchange it for an AK/SK key pair, using [the "convert" endpoint](/openapi/#tag/identity-access-management/PUT/iam/token/convert).
+A service account holds durable AK/SK credentials whose permissions and space scoping are those of the service account itself. This is the recommended path for programmatic access.
+
+1. [Create a service account](/docs/iam/service-account/actions/create) and assign it the spaces, roles and permissions it needs.
+2. [Create an access key](/docs/iam/service-account/actions/create-aksk) for this service account. The credential is valid for one year by default; set `expiresIn` (from `1h` to `8760h`) to adjust its lifetime.
+
+The creation response returns the access key and the secret key. The secret key is displayed only once — store it in a secure location.
+
+### Alternative: exchange a token for a temporary AK/SK
+
+For interactive use, you can exchange [a token](/docs/iam/concepts/api/#the-access-token) for a temporary AK/SK credential, using [the "convert" endpoint](/openapi/#tag/identity-access-management/PUT/iam/token/convert).
+
 ```shell
 ## request
 curl 'https://api.{{region}}.numspot.com/iam/token/convert' \
@@ -31,6 +41,7 @@ curl 'https://api.{{region}}.numspot.com/iam/token/convert' \
 ```
 
 You will then obtain the AK/SK:
+
 ```shell
 ## response
 {
@@ -40,10 +51,8 @@ You will then obtain the AK/SK:
 ```
 
 :::warning
-The key pair is valid for 24 hours.
+The credential obtained from a token is valid for 24 hours.
 :::
-
-A durable AK/SK credential can also be attached to a service account, with a lifetime of up to one year — see [Create an access key](/docs/iam/service-account/actions/create-aksk).
 
 ## 2. Create a bucket
 

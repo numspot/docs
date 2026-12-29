@@ -4,7 +4,7 @@ sidebar_label: "Démarrage rapide"
 sidebar_position: 3
 draft: false
 last_update:
-  date: 2026-10-08
+  date: 2026-12-29
 ---
 
 # Démarrage rapide
@@ -13,13 +13,23 @@ En suivant ce tutoriel, vous mettrez en œuvre les mécanismes permettant de vou
 
 La référence complète de l'API Object Storage est disponible dans la [documentation OpenAPI Scalar](/openapi-object-storage).
 
-## 1. Obtention d'une paire de clés (accès et secret)
+## 1. Obtention des identifiants
 
-Dans un premier temps, vous devez disposer d'une [paire de clés](/docs/compute/keypairs/concept) AK/SK (Access Key/Secret Key) qui vous permettra de vous authentifier auprès de l'API Object Storage Numspot.
+Pour vous authentifier auprès de l'API Object Storage, vous devez disposer d'un identifiant AK/SK — une clé d'accès (AK) et sa clé secrète (SK). Deux voies sont possibles.
 
-Pour commencer, vous aurez besoin d'[un token](/docs/iam/concepts/api/#le-jeton-daccès-token).
+### Voie recommandée : un identifiant AK/SK rattaché à un compte de service
 
-Muni de votre token, vous devez l'échanger contre une paire de clés AK/SK, en utilisant [l'endpoint "convert"](/openapi/#tag/identity-access-management/PUT/iam/token/convert).
+Un compte de service porte des identifiants AK/SK durables dont les permissions et le périmètre d'espaces sont ceux du compte de service lui-même. C'est la voie recommandée pour un accès programmatique.
+
+1. [Créez un compte de service](/docs/iam/service-account/actions/create) et attribuez-lui les espaces, rôles et permissions dont il a besoin.
+2. [Créez une clé d'accès](/docs/iam/service-account/actions/create-aksk) pour ce compte de service. L'identifiant est valable un an par défaut ; définissez `expiresIn` (de `1h` à `8760h`) pour ajuster sa durée de vie.
+
+La réponse de création renvoie la clé d'accès et la clé secrète. La clé secrète n'est affichée qu'une seule fois — conservez-la dans un emplacement sécurisé.
+
+### Voie alternative : échanger un token contre un identifiant AK/SK temporaire
+
+Pour un usage interactif, vous pouvez échanger [un token](/docs/iam/concepts/api/#le-jeton-daccès-token) contre un identifiant AK/SK temporaire, en utilisant [l'endpoint "convert"](/openapi/#tag/identity-access-management/PUT/iam/token/convert).
+
 ```shell
 ## request
 curl 'https://api.{{region}}.numspot.com/iam/token/convert' \
@@ -31,6 +41,7 @@ curl 'https://api.{{region}}.numspot.com/iam/token/convert' \
 ```
 
 Vous obtiendrez alors les AK/SK :
+
 ```shell
 ## response
 {
@@ -40,10 +51,8 @@ Vous obtiendrez alors les AK/SK :
 ```
 
 :::warning
-La durée de validité de la paire de clés est de 24 heures.
+L'identifiant obtenu à partir d'un token est valable 24 heures.
 :::
-
-Pour un accès programmatique sans intervention manuelle, vous pouvez également rattacher une paire de clés durable à un compte de service, d'une durée de vie allant jusqu'à un an — voir [Créer une clé d'accès](/docs/iam/service-account/actions/create-aksk).
 
 ## 2. Créer un bucket
 
