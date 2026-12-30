@@ -1,0 +1,70 @@
+---
+title: Route policies - Concepts
+sidebar_label: À propos des route policies
+sidebar_position: 1
+draft: false
+last_update:
+  date: 2026-12-30
+---
+import ActionsSummary from '@site/src/components/ActionsSummary';
+
+# À propos des route policies
+
+<ActionsSummary />
+
+Une route policy (politique de routage) sélectionne le trafic d'un [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) par source, destination, protocole et port, et l'envoie vers un seul next hop. Une [route](/fr/docs/network-v2/route-tables/concepts/) sélectionne le trafic uniquement par sa destination : une route policy vous donne un contrôle plus fin par-dessus les [route tables](/fr/docs/network-v2/route-tables/concepts/).
+
+Les route policies d'un VPC forment une seule liste ordonnée : la policy avec la priorité la plus élevée est évaluée en premier, et la première policy qui correspond au trafic s'applique, quelle que soit la route table du subnet. Les route policies appartiennent à un VPC et sont supprimées avec lui.
+
+Chaque route policy est identifiée par un `id` unique et porte les informations suivantes :
+
+- `vpcId` : l'identifiant du VPC auquel appartient la route policy ;
+- `name` : le nom de la route policy, unique au sein du VPC, qui ne peut pas changer après la création ;
+- `priority` : la priorité de la policy dans l'ordre d'évaluation ;
+- `sources` : les sources du trafic ;
+- `destinationCidrs` : les plages d'adresses IP de destination ;
+- `protocol` et `ports` : le protocole et les ports de destination du trafic ;
+- `nextHopType`, `nextHopIP` et `nextHopRef` : le next hop vers lequel le trafic correspondant est envoyé ;
+- `state` et `stateReason` : l'état actuel de la policy et la raison de cet état ;
+- `createdAt` : l'horodatage de création de la policy.
+
+## Priorité et ordre d'évaluation
+
+La priorité d'une policy est un entier de `1000` à `7999`, unique au sein du VPC. La policy avec la priorité la plus élevée est évaluée en premier et la première correspondance gagne. La plage `0` à `999` est réservée aux services de la plateforme, qui sont évalués après vos policies.
+
+## Sélection du trafic
+
+Une policy correspond au trafic qui correspond à **tous** ses critères :
+
+- `sources` : jusqu'à 16 sources. Chaque source est un subnet du VPC (Subnet), une plage d'adresses au sein d'un subnet du VPC (CIDR) ou les nœuds d'un [cluster Kubernetes](/fr/docs/managed-services/kubernetes/concepts/) managé connecté au VPC (`KubernetesCluster`). Lorsqu'elle est absente, la policy s'applique à tous les subnets du VPC, présents et futurs, y compris ceux qui ont leur propre route table. Les nœuds des clusters Kubernetes managés ne font pas partie des subnets : pour les sélectionner, utilisez une source de type `KubernetesCluster` ;
+- `destinationCidrs` : jusqu'à 16 plages de destination en notation CIDR. Lorsqu'elle est absente, la destination est `0.0.0.0/0`, qui correspond à toutes les destinations. Chaque adresse doit être l'adresse réseau de son bloc (`10.1.0.0/16`, pas `10.1.0.5/16`) ;
+- `protocol` : TCP, UDP ou ICMP. Lorsqu'il est absent, tout protocole ;
+- `ports` : jusqu'à 16 ports de destination. Autorisé uniquement avec le protocole TCP ou UDP. Lorsqu'ils sont absents, tous les ports.
+
+## Choix du next hop
+
+Le next hop d'une policy est l'un des suivants :
+
+| Type de next hop | Valeur | Description |
+| --- | --- | --- |
+| IP | `nextHopIP` | Une adresse IPv4 au sein d'un subnet du VPC |
+| `CloudNatGateway` | `nextHopRef` | L'ID d'une [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/) du space. Les sources de la policy doivent être attachées à cette NAT gateway |
+| `VpcPeering` | `nextHopRef` | L'ID d'un [VPC peering](/fr/docs/network-v2/vpc-peerings/concepts/) du VPC |
+
+## Policies et routes
+
+Une policy gagne sur une route vers la même destination ou vers une destination plus large. Une route vers une destination plus précise gagne sur la policy. Une policy ne prend jamais le trafic entre les subnets du VPC, ni le trafic vers les services de la plateforme : une telle destination est refusée (état `REJECTED`, raison `ProtectedPrefix`).
+
+## Valeurs d'état
+
+Une route policy est toujours dans l'un des états suivants :
+
+| État | Description |
+| --- | --- |
+| `PROGRAMMED` | La policy est appliquée. Avec la `stateReason` `SourceNotResolved`, uniquement pour les sources qui ont été trouvées |
+| `PENDING` | La policy n'est pas encore appliquée : elle attend son next hop ou ses sources. Son trafic suit les autres policies et les routes |
+| `REJECTED` | La policy est refusée et n'est pas appliquée |
+| `BLACKHOLE` | Le next hop d'une policy appliquée a échoué : son trafic est jeté jusqu'au retour du next hop, il ne part pas vers une autre policy ou route |
+| `DELETING` | La policy est en cours de suppression |
+
+Le code `stateReason` indique pourquoi la policy est dans cet état. Il est absent lorsqu'il n'y a rien à signaler. Les valeurs connues sont notamment `TargetNotReady`, `SourceNotResolved`, `SubnetNotFound`, `ClusterNotFound`, `AmbiguousCluster`, `SourceOutsideCustomerSubnets`, `ProtectedPrefix`, `ConflictWithOlderPolicy`, `ConflictWithHigherTier`, `TooManyPolicyEntries`, `NextHopOutsideCustomerSubnets`, `TierNotAllowed` et `ForeignEntryHoldsSlot`. Cette liste peut s'allonger.

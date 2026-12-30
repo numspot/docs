@@ -1,0 +1,77 @@
+---
+title: Supprimer une route policy
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-30
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Supprimer une route policy
+
+Vous pouvez supprimer une [route policy](/fr/docs/network-v2/route-policies/concepts/) d'un [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) lorsque vous n'en avez plus besoin. Son trafic suit alors les autres policies et les routes.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={1008}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Route policies, puis sélectionnez le VPC." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/04-actions-menu.png", text: "Ouvrez le menu « Actions » de la policy à supprimer, puis cliquez sur « Delete »." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/05-delete-modal.png", text: "Saisissez le nom de la route policy pour confirmer, puis cliquez sur « Delete permanently ». La suppression est définitive." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Route policies**, puis sélectionnez le VPC.
+
+3. Dans la liste des route policies, ouvrez le menu **Actions** de la policy à supprimer, puis cliquez sur **Delete**. Le dialogue **Delete the route policy** apparaît.
+
+4. Saisissez le nom de la route policy dans le champ « Name of route policy ».
+
+5. Cliquez sur **Delete permanently**. La suppression est définitive.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `DELETE /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies/{routePolicyId}` permet de supprimer la route policy dont l'identifiant est donné par le paramètre de chemin `routePolicyId`.
+
+La suppression est asynchrone : la requête renvoie `202` avec la policy dans l'état `DELETING`. Son trafic suit alors les autres policies et les routes. Interrogez la requête `GET /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies/{routePolicyId}` jusqu'à ce qu'elle réponde `404` pour confirmer que la suppression est terminée.
+
+Le nom et la priorité de la policy supprimée sont libres immédiatement : vous pouvez les réutiliser pour une nouvelle policy sans attendre la fin de la suppression.
+
+Les route policies d'un VPC sont supprimées avec lui.
+
+### Exemple de réponse
+
+```json
+{
+  "id": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d71",
+  "vpcId": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d01",
+  "name": "web-egress",
+  "priority": 1100,
+  "destinationCidrs": [
+    "0.0.0.0/0"
+  ],
+  "protocol": "TCP",
+  "ports": [
+    443
+  ],
+  "nextHopType": "CloudNatGateway",
+  "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11",
+  "state": "DELETING",
+  "createdAt": "2026-12-30T13:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>

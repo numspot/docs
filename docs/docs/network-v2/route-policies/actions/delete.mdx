@@ -1,0 +1,77 @@
+---
+title: Delete a route policy
+sidebar_position: 5
+draft: false
+last_update:
+  date: 2026-12-30
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Delete a route policy
+
+You can delete a [route policy](/docs/network-v2/route-policies/concepts/) from a [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) when you no longer need it. Its traffic then follows the other policies and the routes.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={1008}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "From the left-hand side menu, click Network → Route policies, then select the VPC." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/04-actions-menu.png", text: "Open the “Actions” menu of the policy to delete, then click “Delete”." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/05-delete-modal.png", text: "Type the route policy name to confirm, then click “Delete permanently”. The deletion is permanent." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Route policies**, then select the VPC.
+
+3. In the route policy list, open the **Actions** menu of the policy to delete, then click **Delete**. The **Delete the route policy** dialog appears.
+
+4. Type the route policy name in the "Name of route policy" field.
+
+5. Click **Delete permanently**. The deletion is permanent.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `DELETE /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies/{routePolicyId}` request lets you delete the route policy whose ID is given as the `routePolicyId` path parameter.
+
+The deletion is asynchronous: the request returns `202` with the policy in the `DELETING` state. Its traffic then follows the other policies and the routes. Poll the `GET /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies/{routePolicyId}` request until it returns `404` to confirm that the deletion is complete.
+
+The name and the priority of the deleted policy are free at once: you can reuse them for a new policy without waiting for the deletion to complete.
+
+The route policies of a VPC are deleted with it.
+
+### Example response
+
+```json
+{
+  "id": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d71",
+  "vpcId": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d01",
+  "name": "web-egress",
+  "priority": 1100,
+  "destinationCidrs": [
+    "0.0.0.0/0"
+  ],
+  "protocol": "TCP",
+  "ports": [
+    443
+  ],
+  "nextHopType": "CloudNatGateway",
+  "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11",
+  "state": "DELETING",
+  "createdAt": "2026-12-30T13:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>

@@ -157,7 +157,8 @@ test('the level-0 pin does not leak into level-1 sorting (still alphabetical)', 
 test('network-v2 level 1: children pinned to the fixed reading order (no highlights)', () => {
   // User decision (2026-12-16): the multi-region Networking section is read
   // as a progression — About, Quickstart, then the resources. Fixture keys
-  // mirror the real docs folders and pages.
+  // mirror the real docs folders and pages. Route policies added on the
+  // user decision of 2026-12-31: right after Route tables.
   const items = [
     cat('Networking (multi-region)', 'section-title network-v2', [
       cat('Subnets', undefined, [doc('docs/network-v2/subnets/concepts')]),
@@ -165,6 +166,7 @@ test('network-v2 level 1: children pinned to the fixed reading order (no highlig
       cat('VPC peerings', undefined, [doc('docs/network-v2/vpc-peerings/concepts')]),
       doc('docs/network-v2/concepts', 'About networking'),
       cat('Route tables', undefined, [doc('docs/network-v2/route-tables/concepts')]),
+      cat('Route policies', undefined, [doc('docs/network-v2/route-policies/concepts')]),
       cat('VPC', undefined, [doc('docs/network-v2/vpc/concepts')]),
       cat('NAT gateways', undefined, [doc('docs/network-v2/nat-gateways/concepts')]),
     ]),
@@ -178,6 +180,7 @@ test('network-v2 level 1: children pinned to the fixed reading order (no highlig
       'VPC',
       'Subnets',
       'Route tables',
+      'Route policies',
       'NAT gateways',
       'VPC peerings',
     ],

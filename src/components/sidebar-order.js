@@ -58,10 +58,12 @@ const PINNED_LEVEL0_ORDER = ['network', 'network-v2'];
 // Level-1 children pinned to a fixed relative order within their parent
 // (user decision, 2026-12-16): the multi-region Networking section is read
 // as a progression — About, Quickstart, then the resources — instead of
-// alphabetically. Map of level-0 parent key → pinned child keys (last id /
-// folder segment, same convention as HIGHLIGHTED_SIDEBAR_ENTRIES level-1
-// keys, without the parent prefix). Children absent from the list keep the
-// default rules, after the pinned ones when both pinned.
+// alphabetically. Route policies joined the progression after Route tables
+// (user decision, 2026-12-31). Map of level-0 parent key → pinned child
+// keys (last id / folder segment, same convention as
+// HIGHLIGHTED_SIDEBAR_ENTRIES level-1 keys, without the parent prefix).
+// Children absent from the list keep the default rules, after the pinned
+// ones when both pinned.
 const PINNED_LEVEL1_ORDER = {
   'network-v2': [
     'concepts',
@@ -69,6 +71,7 @@ const PINNED_LEVEL1_ORDER = {
     'vpc',
     'subnets',
     'route-tables',
+    'route-policies',
     'public-ips',
     'nat-gateways',
     'vpc-peerings',

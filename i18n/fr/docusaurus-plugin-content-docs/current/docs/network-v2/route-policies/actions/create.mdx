@@ -1,0 +1,125 @@
+---
+title: Créer une route policy
+sidebar_position: 2
+draft: false
+last_update:
+  date: 2026-12-30
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Créer une route policy
+
+Vous pouvez créer une [route policy](/fr/docs/network-v2/route-policies/concepts/) dans un [VPC](/fr/docs/network-v2/vpc/concepts/) (Virtual Private Cloud) pour sélectionner son trafic par source, destination, protocole et port, et l'envoyer vers un seul next hop.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={1008}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "Dans le menu latéral, cliquez sur Réseau → Route policies." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "Sélectionnez le VPC, puis cliquez sur « Create a route policy »." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/02-create-form.png", text: "Vérifiez le VPC, saisissez un nom et une priorité (1000 à 7999), choisissez les sources, puis saisissez les plages IP de destination (vide : toutes les destinations)." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/03-create-next-hop.png", text: "Choisissez le protocole et les ports de destination (vide : tous les ports), puis le type de next hop et le next hop, et cliquez sur « Create the route policy »." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "La policy apparaît dans la liste. Elle reste Pending jusqu'à ce que sa source et son next hop soient prêts." },
+  ]}
+/>
+
+1. Connectez-vous à la console Numspot.
+
+2. Dans le menu latéral, cliquez sur **Réseau** → **Route policies**.
+
+3. Sélectionnez le VPC dans lequel la route policy est créée, puis cliquez sur **Create a route policy**. Le dialogue **Create a route policy** apparaît.
+
+4. Dans le champ « Name », saisissez un nom pour la route policy. Dans le champ « Priority », saisissez une priorité de 1000 à 7999 : la plus élevée est évaluée en premier.
+
+5. Dans la section **Sources**, choisissez les sources du trafic : **All the subnets of the VPC**, **Some subnets**, **An IP range** ou **A Kubernetes cluster**.
+
+    :::info
+    Les nœuds des clusters Kubernetes ne font pas partie des subnets du VPC : choisissez le cluster comme source pour les sélectionner.
+    :::
+
+6. Dans le champ **Destinations**, saisissez les plages IP de destination séparées par des virgules, au format CIDR. Laissez le champ vide pour correspondre à toutes les destinations.
+
+7. Dans le champ **Protocol**, choisissez TCP, UDP ou ICMP, et saisissez les ports de destination. Laissez les ports vides pour correspondre à tous les ports.
+
+8. Dans le champ **Next hop type**, choisissez le type du next hop : **IP address**, **NAT Gateway** ou **VPC Peering**, puis sélectionnez ou saisissez le next hop.
+
+9. Cliquez sur **Create the route policy**. La policy apparaît dans la liste avec l'état **Pending** jusqu'à ce que sa source et son next hop soient prêts, puis **Programmed**.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+La requête `POST /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies` permet de créer une route policy dans le VPC dont l'identifiant est donné par le paramètre de chemin `vpcId`, dans le space dont l'identifiant est donné par le paramètre de chemin `spaceId`.
+
+La création est asynchrone : la requête renvoie `202` avec la policy dans l'état `PENDING`. Interrogez la requête `GET /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies/{routePolicyId}` jusqu'à ce que la policy atteigne son état final.
+
+Une policy gagne sur une route vers la même destination ou vers une destination plus large. Une route vers une destination plus précise gagne sur la policy. Une policy ne prend jamais le trafic entre les subnets du VPC, ni le trafic vers les services de la plateforme : une telle destination est refusée (état `REJECTED`, raison `ProtectedPrefix`). Avec le next hop `CloudNatGateway`, les sources doivent aussi être attachées à cette [NAT gateway](/fr/docs/network-v2/nat-gateways/concepts/).
+
+La requête renvoie `409` si une autre route policy du VPC porte le même nom ou la même priorité : `dependencies[0].resourceId` est son identifiant. Le nom et la priorité d'une policy en cours de suppression sont libres.
+
+### Paramètres à renseigner
+
+| Paramètre | Exemple de valeur | Description |
+| --- | --- | --- |
+| `name` | web-egress | Nom de la policy. Unique au sein du VPC ; lettres minuscules, chiffres et tirets ; doit commencer et finir par une lettre ou un chiffre ; 63 caractères maximum. Il ne peut pas changer |
+| `priority` | 1100 | Priorité de la policy, de 1000 à 7999, unique au sein du VPC. La plus élevée est évaluée en premier |
+| `sources` | `[{"type": "CIDR", "cidr": "10.0.1.12/32"}]` | Facultatif. Jusqu'à 16 sources du trafic : un subnet (Subnet), une plage d'adresses au sein d'un subnet (CIDR) ou un [cluster Kubernetes](/fr/docs/managed-services/kubernetes/concepts/) (`KubernetesCluster`). Lorsqu'il est absent, tous les subnets du VPC |
+| `destinationCidrs` | 0.0.0.0/0 | Facultatif. Jusqu'à 16 blocs CIDR de destination. Lorsqu'il est absent, la destination est 0.0.0.0/0 |
+| `protocol` | TCP | Facultatif. TCP, UDP ou ICMP. Lorsqu'il est absent, tout protocole |
+| `ports` | 443 | Facultatif. Jusqu'à 16 ports de destination. Autorisé uniquement avec le protocole TCP ou UDP. Lorsqu'ils sont absents, tous les ports |
+| `nextHopType` | CloudNatGateway | Type du next hop : IP, `CloudNatGateway` ou `VpcPeering` |
+| `nextHopIP` | 10.0.0.1 | Requis lorsque `nextHopType` vaut IP : l'adresse IPv4 du next hop |
+| `nextHopRef` | 0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11 | Requis lorsque `nextHopType` vaut `CloudNatGateway` ou `VpcPeering` : l'ID de la NAT gateway ou du peering |
+
+### Exemple de requête
+
+```json
+{
+  "name": "web-egress",
+  "priority": 1100,
+  "destinationCidrs": [
+    "0.0.0.0/0"
+  ],
+  "protocol": "TCP",
+  "ports": [
+    443
+  ],
+  "nextHopType": "CloudNatGateway",
+  "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11"
+}
+```
+
+Dans cet exemple, la policy envoie le trafic HTTPS de tous les subnets du VPC vers la NAT gateway.
+
+### Exemple de réponse
+
+```json
+{
+  "id": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d71",
+  "vpcId": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d01",
+  "name": "web-egress",
+  "priority": 1100,
+  "destinationCidrs": [
+    "0.0.0.0/0"
+  ],
+  "protocol": "TCP",
+  "ports": [
+    443
+  ],
+  "nextHopType": "CloudNatGateway",
+  "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11",
+  "state": "PENDING",
+  "createdAt": "2026-12-30T13:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>
