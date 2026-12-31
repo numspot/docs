@@ -1,0 +1,125 @@
+---
+title: Update a route policy
+sidebar_position: 4
+draft: false
+last_update:
+  date: 2026-12-30
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Update a route policy
+
+You can update the [sources](/docs/network-v2/route-policies/concepts/#selecting-the-traffic), the destinations, the protocol, the ports and the next hop of a [route policy](/docs/network-v2/route-policies/concepts/) of a [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud).
+
+:::warning
+The request replaces the whole definition of the policy: a field that it does not have is removed. For example, without `sources` the policy applies to every subnet of the VPC. The name cannot change.
+:::
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={1008}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "From the left-hand side menu, click Network → Route policies, then select the VPC." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/04-actions-menu.png", text: "Open the “Actions” menu of the policy to update, then click “Edit”." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/06-edit-form.png", text: "The edit dialog shows the current definition: the VPC and the name cannot change." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/02-create-form.png", text: "Change the priority, the sources or the destinations." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/03-create-next-hop.png", text: "Change the protocol, the ports or the next hop, then click “Save”." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Route policies**, then select the VPC.
+
+3. In the route policy list, open the **Actions** menu of the policy to update, then click **Edit**. The **Edit the route policy** dialog appears. The VPC and the name cannot change.
+
+4. Change the priority, the sources, the destinations, the protocol, the ports or the next hop, then click **Save**. The policy keeps its name.
+
+</TabItem>
+    <TabItem value="API" label="API">
+
+## API {#tabhead-api}
+
+The `PUT /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies/{routePolicyId}` request lets you update the route policy whose ID is given as the `routePolicyId` path parameter.
+
+The update is asynchronous: the request returns `202` with the policy. Right after the update, the `state` can still describe the former definition of the policy for a few seconds.
+
+The body replaces the whole definition: a field that it does not have is removed. For example, without `sources` the policy applies to every subnet of the VPC. The name cannot change.
+
+The request returns `409` if another route policy of the VPC has the same priority: `dependencies[0].resourceId` is its identifier.
+
+### Parameters to fill in
+
+| Parameter | Example value | Description |
+| --- | --- | --- |
+| `priority` | 1200 | Priority of the policy, from 1000 to 7999, unique within the VPC. The highest is evaluated first |
+| `sources` | `[{"type": "Subnet", "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"}]` | Optional. Up to 16 sources of the traffic. When absent, every subnet of the VPC |
+| `destinationCidrs` | 0.0.0.0/0 | Optional. Up to 16 destination CIDR blocks. When absent, the destination is 0.0.0.0/0 |
+| `protocol` | TCP | Optional. TCP, UDP or ICMP. When absent, any protocol |
+| `ports` | 443 | Optional. Up to 16 destination ports. Only allowed with the protocol TCP or UDP. When absent, any port |
+| `nextHopType` | CloudNatGateway | Kind of the next hop: IP, `CloudNatGateway` or `VpcPeering` |
+| `nextHopIP` | 10.0.0.1 | Required when `nextHopType` is IP: the IPv4 address of the next hop |
+| `nextHopRef` | 0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11 | Required when `nextHopType` is `CloudNatGateway` or `VpcPeering`: the ID of the [NAT gateway](/docs/network-v2/nat-gateways/concepts/) or of the peering |
+
+### Example request
+
+```json
+{
+  "priority": 1200,
+  "sources": [
+    {
+      "type": "Subnet",
+      "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+    }
+  ],
+  "destinationCidrs": [
+    "0.0.0.0/0"
+  ],
+  "protocol": "TCP",
+  "ports": [
+    443
+  ],
+  "nextHopType": "CloudNatGateway",
+  "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11"
+}
+```
+
+In this example, the policy now applies only to the subnet whose ID is given in `sources`, and its priority changes from 1100 to 1200.
+
+### Example response
+
+```json
+{
+  "id": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d71",
+  "vpcId": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d01",
+  "name": "web-egress",
+  "priority": 1200,
+  "sources": [
+    {
+      "type": "Subnet",
+      "ref": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d61"
+    }
+  ],
+  "destinationCidrs": [
+    "0.0.0.0/0"
+  ],
+  "protocol": "TCP",
+  "ports": [
+    443
+  ],
+  "nextHopType": "CloudNatGateway",
+  "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11",
+  "state": "PENDING",
+  "createdAt": "2026-12-30T13:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>

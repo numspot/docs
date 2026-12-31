@@ -1,0 +1,104 @@
+---
+title: Read a route policy
+sidebar_position: 3
+draft: false
+last_update:
+  date: 2026-12-30
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Walkthrough from '@site/src/components/Walkthrough';
+
+# Read a route policy
+
+You can get information about the [route policies](/docs/network-v2/route-policies/concepts/) of a [VPC](/docs/network-v2/vpc/concepts/) (Virtual Private Cloud): their priority, their sources, their destinations, their next hop and their state.
+
+<Tabs>
+    <TabItem value="console" label="Console" default>
+
+## Console {#tabhead-console}
+
+<Walkthrough
+  width={1440}
+  height={1008}
+  steps={[
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "From the left-hand side menu, click Network → Route policies, then select the VPC: the list shows the priority, the name, the sources, the destinations, the protocol, the next hop and the state of each policy." },
+    { img: "/img/walkthrough/en/network-v2/route-policies/01-list.png", text: "The State column shows the state of the policy, with the reason when it is not applied." },
+  ]}
+/>
+
+1. Log in to the Numspot console.
+
+2. From the left-hand side menu, click **Network** → **Route policies**.
+
+3. Select the VPC: the list shows the priority, the name, the sources, the destinations, the protocol, the next hop and the state of each route policy. The policies are evaluated from the highest priority to the lowest: the first one that matches the traffic applies, whatever the [route table](/docs/network-v2/route-tables/concepts/) of the subnet.
+
+    :::info
+    A route to a more specific destination still wins over a policy.
+    :::
+
+4. The **State** column shows the state of each policy: **Pending** while the policy waits for its source or its next hop, **Programmed** once applied, with the reason when it is not applied.
+
+</TabItem>
+    <TabItem value="API" label="API" default>
+
+## API {#tabhead-api}
+
+### List the route policies of a VPC
+
+The `GET /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies` request lets you list all the route policies of the VPC whose ID is given as the `vpcId` path parameter, in the space whose ID is given as the `spaceId` path parameter. The list is not paginated: sort it by priority, the highest first, to have the order in which the policies are evaluated. The right to read the VPC gives the whole list.
+
+**Example response**
+
+```json
+{
+  "items": [
+    {
+      "id": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d71",
+      "vpcId": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d01",
+      "name": "web-egress",
+      "priority": 1100,
+      "destinationCidrs": [
+        "0.0.0.0/0"
+      ],
+      "protocol": "TCP",
+      "ports": [
+        443
+      ],
+      "nextHopType": "CloudNatGateway",
+      "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11",
+      "state": "PROGRAMMED",
+      "createdAt": "2026-12-30T13:00:00Z"
+    }
+  ]
+}
+```
+
+### Read a single route policy
+
+The `GET /network/spaces/{spaceId}/vpcs/{vpcId}/routePolicies/{routePolicyId}` request lets you retrieve the information of the route policy whose ID is given as the `routePolicyId` path parameter. It answers `404` once the policy is deleted.
+
+**Example response**
+
+```json
+{
+  "id": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d71",
+  "vpcId": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d01",
+  "name": "web-egress",
+  "priority": 1100,
+  "destinationCidrs": [
+    "0.0.0.0/0"
+  ],
+  "protocol": "TCP",
+  "ports": [
+    443
+  ],
+  "nextHopType": "CloudNatGateway",
+  "nextHopRef": "0198c0a2-7b21-7d34-9e14-3f8b5c2a7d11",
+  "state": "PROGRAMMED",
+  "createdAt": "2026-12-30T13:00:00Z"
+}
+```
+
+    </TabItem>
+</Tabs>
